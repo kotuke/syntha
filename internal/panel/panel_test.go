@@ -1171,6 +1171,31 @@ func TestReduceMotionStill(t *testing.T) {
 	}
 }
 
+func TestOpenCodePlugin(t *testing.T) {
+	for _, lang := range languages[1:] {
+		t.Run(lang, func(t *testing.T) {
+			b := newBench(t, lang)
+			pr := defaultPrefs()
+			pr.OpenCodePlugin, pr.ThermalAlerts = true, true
+			b.p.SetPrefs(pr)
+			b.show(withPhase(core.PhaseStopped), 0)
+			b.click(b.m.Settings())
+			row, found := b.tt.Find(b.m.OpenCodePlugin())
+			note, ok := b.tt.Find(b.m.OpenCodeApproval())
+			if !found || !ok || row.H > rowHeight || row.Y+row.H > note.Y ||
+				row.X < 0 || row.X+row.W > Width || note.X < 0 || note.X+note.W > Width {
+				t.Fatalf("plugin row %+v and approval note %+v must fit", row, note)
+			}
+			for i, enabled := range []bool{false, true} {
+				b.click(b.m.OpenCodePlugin())
+				if len(b.rec.prefs) != i+1 || b.rec.prefs[i].OpenCodePlugin != enabled || !b.rec.prefs[i].ThermalAlerts {
+					t.Fatalf("OpenCode plugin = %t: stored %+v", enabled, b.rec.prefs)
+				}
+			}
+		})
+	}
+}
+
 // In Arabic the layout mirrors, numbers keep Latin digits and the chart
 // still reads left to right.
 func TestArabic(t *testing.T) {

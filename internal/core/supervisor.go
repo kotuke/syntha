@@ -410,6 +410,14 @@ func (s *Supervisor) SwitchEngine(id, model string) {
 // runs on the worker, after our server stopped.
 func (s *Supervisor) swapEngine(next engine.Engine, model string) {
 	s.mu.Lock()
+	s.swapEngineLocked(next, model)
+	s.mu.Unlock()
+	s.saveJobs()
+	s.notify()
+	s.detect()
+}
+
+func (s *Supervisor) swapEngineLocked(next engine.Engine, model string) {
 	old := s.eng
 	s.eng = next
 	s.epoch++
@@ -430,10 +438,6 @@ func (s *Supervisor) swapEngine(next engine.Engine, model string) {
 	s.settings.Model = model
 	s.setStoppedLocked()
 	s.switching = false
-	s.mu.Unlock()
-	s.saveJobs()
-	s.notify()
-	s.detect()
 }
 
 // StartOn starts the server on port for this run only: the settings keep
@@ -1000,7 +1004,10 @@ func (s *Supervisor) restartCmd() {
 func (s *Supervisor) startServer(cfg *engine.Config, appendLog bool) {
 	s.startMu.Lock()
 	defer s.startMu.Unlock()
+	s.startUnderLock(cfg, appendLog)
+}
 
+func (s *Supervisor) startUnderLock(cfg *engine.Config, appendLog bool) {
 	s.mu.Lock()
 	if s.closed || s.switching || s.removal.Running || !s.inst.Installed || s.proc != nil || s.update == UpdateUpdating ||
 		(s.phase != PhaseStopped && s.phase != PhaseError) {

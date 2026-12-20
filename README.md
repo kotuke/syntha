@@ -84,6 +84,25 @@ setting also keeps it still.
   <img src="docs/images/menubar-light.png" alt="The menu-bar icon: generating, ready, loading, unloaded when idle, stopped, failed to start">
 </picture>
 
+## OpenCode Desktop
+
+In Syntha’s **Settings → General**, enable **OpenCode Desktop plugin**.
+Restart OpenCode Desktop if necessary and approve Syntha’s `process`
+permission. The plugin uses macOS `nc` to talk to Syntha over a private
+Unix socket and `open` to reopen Syntha. It needs no API key or TCP control
+port. Tested with OpenCode Desktop 2.6.6 on macOS.
+
+Click the model name at the bottom of the sidebar, choose an installed
+variant under Splash or llama.cpp, then press Play. Syntha uses its saved
+context, drafter, LoRA and other settings for that exact model. Stop the
+running model before switching. The plugin cannot stop external servers.
+This controls the local server; choose your provider in OpenCode separately.
+
+Syntha installs and updates its bundled plugin in
+`~/.config/opencode/plugins/syntha` (or under `$XDG_CONFIG_HOME`).
+Turning the switch off closes the socket and removes the unmodified
+plugin. If you edited those files, move them aside before reinstalling.
+
 ## Thermal alerts
 
 Turn on “Warn when Mac gets hot” in Settings → General and allow notifications

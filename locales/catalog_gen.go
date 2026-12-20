@@ -2893,6 +2893,36 @@ func (msgs Messages) MenuBar() string {
 	return Catalog.Format(msgs.locale, "menuBar", nil)
 }
 
+// OpenCodePlugin says "OpenCode Desktop plugin"
+// in the language the app shows.
+//
+// General settings switch to install or disable the Syntha plugin for
+// OpenCode Desktop.
+func OpenCodePlugin() string { return In(i18n.Locale()).OpenCodePlugin() }
+
+// OpenCodePlugin says "OpenCode Desktop plugin"
+// in the language of msgs.
+//
+// General settings switch to install or disable the Syntha plugin for
+// OpenCode Desktop.
+func (msgs Messages) OpenCodePlugin() string {
+	return Catalog.Format(msgs.locale, "openCodePlugin", nil)
+}
+
+// OpenCodeApproval says "Approve the plugin in OpenCode before use"
+// in the language the app shows.
+//
+// Note under the switch explaining the required approval in OpenCode.
+func OpenCodeApproval() string { return In(i18n.Locale()).OpenCodeApproval() }
+
+// OpenCodeApproval says "Approve the plugin in OpenCode before use"
+// in the language of msgs.
+//
+// Note under the switch explaining the required approval in OpenCode.
+func (msgs Messages) OpenCodeApproval() string {
+	return Catalog.Format(msgs.locale, "openCodeApproval", nil)
+}
+
 // ThermalAlerts says "Warn when Mac gets hot"
 // in the language the app shows.
 //

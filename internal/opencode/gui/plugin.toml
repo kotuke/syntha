@@ -1,0 +1,8 @@
+id = "syntha"
+name = "Syntha"
+version = "1.0.0"
+contract = "1.21"
+entry = "init.js"
+description = "Start and stop local models with Syntha in the sidebar."
+os = ["macos"]
+capabilities = ["process"]
