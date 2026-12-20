@@ -1,15 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
+
+Syntha now supports Muse Glimmer 1.5 in Splash and lets you choose the draft
+model it runs with.
 
 ### New
 
-- **Muse Glimmer 1.5 in Splash.** Model search and adoption now recognize the
+- **Muse Glimmer 1.5.** Splash model search and adoption now recognize the
   `muse-glimmer` GGUF architecture and its MLX model types.
-- **Draft model override.** Settings → Model → Draft model passes
-  `--draft-model` to Splash. The cached DFlash2 drafts are offered in the
-  list. Models already installed with `--draft-model` now appear in the
-  model list and start with the draft their installation records.
+- **Draft model for Splash.** Settings → Model → Draft model chooses a
+  cached DFlash2 draft, passed to Splash as `--draft-model`. Models installed
+  with a custom draft now appear in the model list and start with the draft
+  their installation records.
 
 ## 0.7.0
 
