@@ -29,6 +29,12 @@ function status(path) {
   })
 }
 
+// Desktop's model picker checks family before the catalog ID. Prefer the
+// first recognized family in distilled names and keep saved model IDs stable.
+function modelFamily(name) {
+  return name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek)(?![a-z])/i)?.[1].toLowerCase()
+}
+
 async function discover(endpoint) {
   const { port, engine, name, key, requiresKey } = endpoint
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !name || !/^[a-f0-9]{64}$/.test(key)) return
@@ -59,7 +65,7 @@ async function discover(endpoint) {
     id: `${engine}-${key.slice(0, 16)}`,
     settings: { provider: providerID, baseURL: `${base}/v1`, apiKey },
     model: {
-      name, modelID, variants,
+      name, modelID, variants, family: modelFamily(name),
       capabilities: {
         tools: splash ? info.tools !== false : !!caps?.supports_tools && caps.supports_tool_calls !== false,
         input: vision ? ["text", "image"] : ["text"], output: ["text"],
