@@ -56,9 +56,10 @@ type Settings struct {
 	// the one of the engine and model it runs: Config.ContextTokens is
 	// ignored.
 	Contexts map[ModelKey]int
-	// Options are the vision, draft and LoRA choices of each model, by engine ID
-	// and Model.ID; the server gets the ones of the engine and model it
-	// runs: Config.NoVision, Config.Draft and Config.LoRA are ignored.
+	// Options are the vision, draft, draft override and LoRA choices of each
+	// model, by engine ID and Model.ID; the server gets the ones of the engine
+	// and model it runs: Config.NoVision, Config.Draft, Config.DraftModel and
+	// Config.LoRA are ignored.
 	Options map[ModelKey]engine.ModelOptions
 }
 
@@ -130,8 +131,9 @@ type deps struct {
 //	DownloadModel(id, o)        download a model apart from the server
 //	                            (View.Downloads); CancelDownload and
 //	                            DismissDownload end its job
-//	SetModelOptions(id, o)      store a model's vision, draft and LoRA choices
-//	                            before a Start queued after it
+//	SetModelOptions(id, o)      store a model's vision, draft and LoRA choices,
+//	                            including its draft override, before a Start
+//	                            queued after it
 //	SwitchEngine(id, model)     stop our server, then run another engine
 //	                            with model ("" = the first one it has)
 //	Recheck()                   detect the engine and its installer again
@@ -1387,7 +1389,7 @@ func (s *Supervisor) finishDownload() {
 	// The running server is the one the settings now ask for: no restart.
 	want := s.resolvedLocked()
 	s.runCfg.Model, s.runCfg.ModelUpdates, s.runCfg.ContextTokens = want.Model, want.ModelUpdates, want.ContextTokens
-	s.runCfg.NoVision, s.runCfg.Draft = want.NoVision, want.Draft
+	s.runCfg.NoVision, s.runCfg.Draft, s.runCfg.DraftModel = want.NoVision, want.Draft, want.DraftModel
 	engID := eng.Info().ID
 	s.mu.Unlock()
 	s.notify()
@@ -1794,7 +1796,7 @@ func (s *Supervisor) resolvedLocked() engine.Config {
 	key := ModelKey{Engine: s.eng.Info().ID, Model: c.Model}
 	c.ContextTokens = s.settings.Contexts[key]
 	o := s.settings.Options[key]
-	c.NoVision, c.Draft, c.LoRA = o.NoVision, o.Draft, o.LoRA
+	c.NoVision, c.Draft, c.LoRA, c.DraftModel = o.NoVision, o.Draft, o.LoRA, o.DraftModel
 	return c
 }
 
@@ -1818,6 +1820,7 @@ func configEqual(a, b engine.Config) bool {
 		a.Access == b.Access && a.APIKey == b.APIKey && a.IdleRelease == b.IdleRelease &&
 		a.ModelUpdates == b.ModelUpdates && a.ContextTokens == b.ContextTokens &&
 		a.NoVision == b.NoVision && a.Draft == b.Draft && a.LoRA == b.LoRA &&
+		a.DraftModel == b.DraftModel &&
 		slices.Equal(a.AllowedHosts, b.AllowedHosts)
 }
 

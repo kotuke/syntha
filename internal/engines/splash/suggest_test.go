@@ -91,9 +91,14 @@ func TestModelSearch(t *testing.T) {
 	if len(spec.Sources) != 2 || spec.Sources[0].Filter != "gguf" || spec.Sources[1].Filter != "mlx" {
 		t.Fatalf("%+v", spec)
 	}
-	for _, a := range []string{"qwen35", "qwen35moe"} { // Qwen3.8-27B, Qwen3.6-35B-A3B
+	for _, a := range []string{"qwen35", "qwen35moe", "muse-glimmer"} { // Qwen3.8-27B, Qwen3.6-35B-A3B, Muse Glimmer 1.5
 		if !slices.Contains(spec.Sources[0].Architectures, a) {
 			t.Errorf("%s not searched", a)
+		}
+	}
+	for _, a := range []string{"muse_glimmer", "muse_glimmer_text"} {
+		if !slices.Contains(spec.Sources[1].Architectures, a) {
+			t.Errorf("%s not searched for MLX", a)
 		}
 	}
 	if slices.Contains(spec.Sources[0].Architectures, "llama") {
@@ -114,7 +119,8 @@ func TestModelSearchMatchesInstalledSplash(t *testing.T) {
 	}
 	table, _, _ = strings.Cut(table, "\n}\n")
 	var want []string
-	for _, m := range regexp.MustCompile(`(?m)^    "(\w+)": Architecture\(`).FindAllStringSubmatch(table, -1) {
+	// Architecture names may contain hyphens ("muse-glimmer").
+	for _, m := range regexp.MustCompile(`(?m)^    "([-\w]+)": Architecture\(`).FindAllStringSubmatch(table, -1) {
 		want = append(want, m[1])
 	}
 	got := slices.Clone(New().Info().ModelSearch.Sources[0].Architectures)

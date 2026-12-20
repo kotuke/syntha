@@ -30,6 +30,16 @@ func (s *Splash) ServeCommand(cfg engine.Config) (argv []string, env []string) {
 		// or incompatible adapter instead of silently serving the base model.
 		argv = append(argv, "--lora", cfg.LoRA)
 	}
+	draft := cfg.DraftModel
+	if draft == "" {
+		// A model installed with --draft-model lives at a hashed selection
+		// link. Name the recorded draft so Splash selects that installation
+		// instead of trying the family's default, which may be unavailable.
+		draft = s.installedDraft(cfg.Model)
+	}
+	if draft != "" {
+		argv = append(argv, "--draft-model", draft)
+	}
 	if !cfg.ModelUpdates {
 		argv = append(argv, "--offline")
 	}
@@ -46,7 +56,8 @@ func (s *Splash) ServeCommand(cfg engine.Config) (argv []string, env []string) {
 	// refused" (install/launcher.py:415-419). The selection is installed
 	// apart, under models/.selections (install/models.py selection_link,
 	// lines 200-212), from the files the Hub cache already holds. Splash
-	// has no flag that turns its DFlash2 draft off, so Draft is ignored.
+	// has no flag that turns its DFlash2 draft off, so Draft is ignored;
+	// --draft-model replaces the family's default draft, not disables it.
 	// A model installed only for text (models.go textOnlyLink) is found
 	// only with the flag, whatever NoVision says.
 	if cfg.NoVision || s.textOnly(cfg.Model) {

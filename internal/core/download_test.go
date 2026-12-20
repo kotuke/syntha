@@ -156,15 +156,16 @@ func TestDownloadJobFirstModel(t *testing.T) {
 	h.s.mu.Lock()
 	h.s.settings.Model = ""
 	h.s.mu.Unlock()
-	h.s.DownloadModel("hf/new:Q4", engine.ModelOptions{NoVision: true})
+	opts := engine.ModelOptions{NoVision: true, DraftModel: "ml-resources/Muse-Glimmer-1.5-30B-assistant"}
+	h.s.DownloadModel("hf/new:Q4", opts)
 	c := eng.next(t)
-	if !c.req.NoVision {
+	if !c.req.NoVision || c.req.DraftModel != opts.DraftModel {
 		t.Errorf("request %+v", c.req)
 	}
 	eng.set(func(e *fakeEngine) { e.models = []engine.Model{{ID: "hf/new:Q4"}} })
 	c.result <- dlResult{id: "hf/new:Q4"}
 	v := h.wait("done", func(v View) bool { return job0(v).State == DownloadDone })
-	if v.Model.ID != "hf/new:Q4" || job0(v).Options != (engine.ModelOptions{NoVision: true}) {
+	if v.Model.ID != "hf/new:Q4" || job0(v).Options != opts {
 		t.Errorf("model %q, job %+v", v.Model.ID, job0(v))
 	}
 }

@@ -1634,6 +1634,18 @@
   "@loraMissing": {
     "description": "Model settings: the selected LoRA adapter is missing from the local cache."
   },
+  "draftModelLabel": "Draft model",
+  "@draftModelLabel": {
+    "description": "Model settings: select of the draft model repository passed to the engine as --draft-model."
+  },
+  "draftDefault": "Default",
+  "@draftDefault": {
+    "description": "Draft model select: use the engine's default draft, or the draft recorded by an installation made with --draft-model."
+  },
+  "draftMissing": "Draft missing",
+  "@draftMissing": {
+    "description": "Model settings: the selected draft model is not among the drafts in the local cache."
+  },
   "draftOff": "Off",
   "@draftOff": {
     "description": "Speculative decoding select: no draft."

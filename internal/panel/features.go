@@ -73,15 +73,15 @@ func (p *Panel) modelNeed(c *ui.Context, f *frame) {
 	opt := p.pref.Options[md.ID]
 	rowSep(c, f)
 	ui.Column(c).Padding(8, 0).Children(func() {
-		p.needNote(c, f, md, engine.Config{ContextTokens: p.pref.Contexts[md.ID], NoVision: opt.NoVision, Draft: opt.Draft})
+		p.needNote(c, f, md, engine.Config{ContextTokens: p.pref.Contexts[md.ID], NoVision: opt.NoVision, Draft: opt.Draft, DraftModel: opt.DraftModel})
 	})
 }
 
-// featureRows are the model's vision, draft and LoRA choices in the Model card,
-// under the context: a switch for each the model has. A draft the engine
-// always runs is a switch that is on and disabled, with the reason as its
-// tooltip; several drafts are a select. Changes need a restart, which the
-// restart banner offers.
+// featureRows are the model's vision, draft, draft-source and LoRA choices in
+// the Model card, under the context: a switch for each the model has. A draft
+// the engine always runs is a switch that is on and disabled, with the reason
+// as its tooltip; several drafts are a select. Changes need a restart, which
+// the restart banner offers.
 func (p *Panel) featureRows(c *ui.Context, f *frame) {
 	m, v := f.m, p.view
 	md := v.Model
@@ -112,6 +112,22 @@ func (p *Panel) featureRows(c *ui.Context, f *frame) {
 		dropdown(c, f, [2]any{"lora", md.ID}, "LoRA", &sel, ids, func(id string) string { return names[id] }, 240)
 		if sel != opt.LoRA {
 			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.LoRA = sel })
+		}
+	}
+	if len(md.Features.DraftSources) > 0 || opt.DraftModel != "" {
+		sel := opt.DraftModel
+		ids := []string{""}
+		names := map[string]string{"": m.DraftDefault()}
+		for _, d := range md.Features.DraftSources {
+			ids = append(ids, d.ID)
+			names[d.ID] = d.Name
+		}
+		if _, ok := names[sel]; !ok {
+			names[sel] = m.DraftMissing()
+		}
+		dropdown(c, f, [2]any{"draft-model", md.ID}, m.DraftModelLabel(), &sel, ids, func(id string) string { return names[id] }, 240)
+		if sel != opt.DraftModel {
+			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.DraftModel = sel })
 		}
 	}
 	drafts := md.Features.Drafts

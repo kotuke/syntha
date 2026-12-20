@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Muse Glimmer 1.5 in Splash.** Model search and adoption now recognize the
+  `muse-glimmer` GGUF architecture and its MLX model types.
+- **Draft model override.** Settings → Model → Draft model passes
+  `--draft-model` to Splash. The cached DFlash2 drafts are offered in the
+  list. Models already installed with `--draft-model` now appear in the
+  model list and start with the draft their installation records.
+
 ## 0.7.0
 
 Syntha now lets you use a different LoRA adapter for each Splash model.

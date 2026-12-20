@@ -186,6 +186,46 @@ func TestLoRAChoice(t *testing.T) {
 	}
 }
 
+func TestDraftModelChoice(t *testing.T) {
+	b := newBench(t, "en")
+	v := orcaFeatures(withPhase(core.PhaseStopped))
+	id := v.Model.ID
+	const repo = "ml-resources/Muse-Glimmer-1.5-30B-assistant"
+	v.Model.Features.DraftSources = []engine.DraftSource{{ID: repo, Name: repo}}
+	v.Models[0] = v.Model
+	b.show(v, 0)
+	b.click("Settings")
+	b.want("Draft model", "Default")
+	b.click("Default")
+	b.click(repo)
+	b.tt.Frame()
+	if got := b.lastPrefs().Options[id].DraftModel; got != repo {
+		t.Fatalf("draft model %q, want %q", got, repo)
+	}
+	b.click(repo)
+	b.click("Default")
+	b.tt.Frame()
+	if got := b.lastPrefs().Options[id].DraftModel; got != "" {
+		t.Fatalf("draft model after clearing %q", got)
+	}
+}
+
+func TestMissingDraftModel(t *testing.T) {
+	b := newBench(t, "en")
+	v := orcaFeatures(withPhase(core.PhaseStopped))
+	id := v.Model.ID
+	b.p.pref.Options = map[string]engine.ModelOptions{id: {DraftModel: "/missing/draft"}}
+	b.show(v, 0)
+	b.click("Settings")
+	b.want("Draft model", "Draft missing")
+	b.click("Draft missing")
+	b.click("Default")
+	b.tt.Frame()
+	if got := b.lastPrefs().Options[id].DraftModel; got != "" {
+		t.Fatalf("draft model after clearing %q", got)
+	}
+}
+
 func TestMissingLoRA(t *testing.T) {
 	b := newBench(t, "en")
 	v := orcaFeatures(withPhase(core.PhaseStopped))
