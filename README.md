@@ -98,7 +98,7 @@ generation or change the model.
 The panel follows the system theme, or the one you switch to in its header.
 Hover over the engine name for server details, including uptime.
 
-<img src="docs/images/themes.png" alt="The same llama.cpp panel with the list of the three engines open, in the light and the dark theme">
+<img src="docs/images/themes.png" alt="The same llama.cpp panel with the engine list open, in the light and the dark theme">
 
 ## Languages
 
