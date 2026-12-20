@@ -96,7 +96,20 @@ Click the model name at the bottom of the sidebar, choose an installed
 variant under Splash or llama.cpp, then press Play. Syntha uses its saved
 context, drafter, LoRA and other settings for that exact model. Stop the
 running model before switching. The plugin cannot stop external servers.
-This controls the local server; choose your provider in OpenCode separately.
+Once the server is ready, its model appears under **Syntha** in OpenCode’s
+model picker. This works from the menu bar too. Select it in the chat
+where you want to use it. Switching replaces the entry; stopping the
+server, quitting Syntha or disabling the plugin removes it. Idle weight
+release keeps the entry because the same server can wake on request.
+
+The bundled OpenCode server plugin checks Syntha’s status every two seconds,
+then reads the serving engine’s model ID, context and capabilities over
+loopback on each new run. It updates `syntha-local` in memory without
+editing configuration files or choosing a default model. It ignores
+external servers and leaves an existing `syntha-local` provider alone.
+For network mode, OpenCode needs the server key in its own `SYNTHA_API_KEY`
+environment variable; the plugin skips protected servers without it.
+Syntha never sends its Keychain key to the plugin.
 
 Syntha installs and updates its bundled plugin in
 `~/.config/opencode/plugins/syntha` (or under `$XDG_CONFIG_HOME`).
@@ -320,6 +333,7 @@ Syntha is written in Go with [MyGo](https://github.com/egoist/mygo).
 ```bash
 go tool mygo dev        # run a development build that restarts on change
 CGO_ENABLED=0 go test ./...
+node --test internal/opencode/server.test.mjs  # Node.js 22+ for the OpenCode server plugin test
 go tool mygo vet .
 python3 scripts/build-app.py  # build/darwin-arm64/Syntha.app
 ```

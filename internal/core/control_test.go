@@ -5,9 +5,41 @@ import (
 	"sync"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/kotuke/syntha/internal/engine"
 )
+
+func TestCatalogTracksRunningServer(t *testing.T) {
+	e := newFakeEngine()
+	e.models[1].Name = "Running"
+	h := newHarness(t, e)
+	h.waitPhase(PhaseStopped)
+	port := freeTestPort(t)
+	h.s.StartOn(port)
+	h.waitPhase(PhaseLoading)
+	if h.s.ServerState().Endpoint != nil {
+		t.Fatal("published before readiness")
+	}
+	h.snap(func(s *engine.Snapshot) { *s = engine.Snapshot{Reachable: true, Ready: true, Authorized: true} })
+	h.step(time.Second)
+	h.waitPhase(PhaseReady)
+	end := h.s.ServerState().Endpoint
+	if end == nil || end.Port != port || end.Name != "Running" || !end.RequiresKey {
+		t.Fatalf("expected actual server, got %+v", end)
+	}
+	h.snap(func(s *engine.Snapshot) { s.Released = true })
+	h.step(time.Second)
+	h.waitPhase(PhaseReleased)
+	if got := h.s.ServerState().Endpoint; got == nil || *got != *end {
+		t.Fatal("idle weight release should keep the server available")
+	}
+	h.s.Stop()
+	h.waitPhase(PhaseStopped)
+	if h.s.ServerState().Endpoint != nil {
+		t.Fatal("published after stop")
+	}
+}
 
 func TestStartLocalSwitchUsesTargetSettings(t *testing.T) {
 	first, next := newFakeEngine(), newFakeEngine()
@@ -73,7 +105,7 @@ func TestLocalControlRejectsUnavailableAndExternal(t *testing.T) {
 	first.set(func(e *fakeEngine) { e.running = []engine.Running{{PID: 43, Port: h.port, Model: "m/b"}} })
 	h.s.Recheck()
 	h.waitPhase(PhaseExternal)
-	if h.s.ServerState().Active.Model != "" || h.s.StopLocal(before.Selected) == nil {
+	if h.s.ServerState().Active.Model != "" || h.s.ServerState().Endpoint != nil || h.s.StopLocal(before.Selected) == nil {
 		t.Fatal("claimed an external server")
 	}
 }
@@ -104,7 +136,7 @@ func TestLocalControlPreservesPanelRestart(t *testing.T) {
 	h.s.SelectModel("m/a")
 	h.waitPhase(PhaseStopping)
 	state := h.s.ServerState()
-	if state.Active.Model != "m/b" || state.Selected.Model != "m/a" {
+	if state.Active.Model != "m/b" || state.Selected.Model != "m/a" || state.Endpoint != nil {
 		t.Fatalf("state: %+v", state)
 	}
 	if h.s.StopLocal(state.Active) == nil || h.s.StartLocal(state.Selected, nil) == nil {

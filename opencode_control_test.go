@@ -89,6 +89,19 @@ func TestOpenCodeControl(t *testing.T) {
 	wg.Wait()
 }
 
+func TestEndpointLabelDoesNotExposePaths(t *testing.T) {
+	status := openCodeState(core.ServerState{
+		Active:   core.ModelKey{Engine: "llamacpp", Model: "/private/model.gguf"},
+		Phase:    core.PhaseReady,
+		Endpoint: &core.Endpoint{Generation: 2, Port: 8123, Name: "/private/Qwen4-35B-A3B-GGUF", RequiresKey: true},
+	})
+	data, err := json.Marshal(status)
+	if err != nil || strings.Contains(string(data), "/private") || status.Endpoint == nil ||
+		status.Endpoint.Name != "Qwen 4 35B-A3B" || !status.Endpoint.RequiresKey || status.Endpoint.Port != 8123 {
+		t.Fatalf("unexpected catalog status: %s, %v", data, err)
+	}
+}
+
 func TestOpenCodePhases(t *testing.T) {
 	for phase, want := range map[core.Phase]string{
 		core.PhaseStopped: "stopped", core.PhaseLoading: "loading", core.PhaseReady: "ready",

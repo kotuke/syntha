@@ -16,7 +16,7 @@ import (
 	"github.com/kotuke/syntha/internal/engine"
 )
 
-//go:embed gui/*
+//go:embed gui/* server.mjs package.json
 var gui embed.FS
 
 // Bundle uses the same logos and Tabler assets as the native panel.
@@ -36,12 +36,19 @@ func Bundle(socket string, engines []engine.Engine, icons fs.FS) (map[string][]b
 		return nil, err
 	}
 	files := map[string][]byte{}
-	for _, name := range []string{"plugin.toml", "init.js"} {
-		b, err := gui.ReadFile("gui/" + name)
+	for _, path := range []string{"gui/plugin.toml", "gui/init.js", "package.json", "server.mjs"} {
+		b, err := gui.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
-		files[name] = bytes.Replace(b, []byte("/*CONFIG*/null"), config, 1)
+		if path == "server.mjs" {
+			address, err := json.Marshal(socket)
+			if err != nil {
+				return nil, err
+			}
+			b = bytes.Replace(b, []byte("/*SOCKET*/null"), address, 1)
+		}
+		files[filepath.Base(path)] = bytes.Replace(b, []byte("/*CONFIG*/null"), config, 1)
 	}
 	for _, name := range []string{"player-play-filled", "player-stop-filled", "chevron-down", "check", "external-link"} {
 		path := "icons/" + name + ".svg"
