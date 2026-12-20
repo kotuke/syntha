@@ -4,52 +4,33 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/ui"
-
 	"github.com/kotuke/syntha/internal/core"
 	"github.com/kotuke/syntha/internal/format"
-	"github.com/kotuke/syntha/locales"
 )
 
-// The subtitle of a foreign server shows its whole uptime in every
-// language: it is not cut by the ellipsis.
-func TestExternalSubtitleFits(t *testing.T) {
-	for _, lang := range []string{"en", "ru", "de", "fr", "es", "ja", "zh-Hans", "ar"} {
-		m := locales.In(format.Tag(lang))
-		for _, d := range []time.Duration{59 * time.Second, 23*time.Hour + 59*time.Minute, 12*24*time.Hour + 23*time.Hour} {
-			sub := m.SubExternalShort(format.ShortDuration(lang, d))
-			b := newBench(t, lang)
-			b.show(withPhase(core.PhaseExternal), d)
-			r, ok := b.tt.Find(sub)
-			if !ok {
-				t.Fatalf("%s: no %q", lang, sub)
-			}
-			var w float32
-			ui.NewTester(func(c *ui.Context) { w, _ = c.MeasureText(0, ui.Span{Text: sub, Size: 11}) }, 100, 100)
-			if w > r.W+0.5 {
-				t.Errorf("%s %v: %q needs %v, has %v", lang, d, sub, w, r.W)
-			}
-		}
+func (b *bench) hoverEngine() {
+	b.t.Helper()
+	title, ok := b.tt.Find(headerTitle)
+	if !ok {
+		b.t.Fatalf("no engine in %q", b.tt.Texts())
 	}
+	b.tt.Move(title.X+title.W/2, title.Y+title.H/2)
+	b.tt.Advance(time.Second)
 }
 
-// The header subtitle stays on one line in every language, for the longest
-// times it shows, and does not push the buttons off the header.
-//
-// SingleLine makes the height check hold by itself: it ends a text that is
-// too long in an ellipsis. With it removed (checked by hand) Ready,
-// Generating, Released and Restoring still fit in all 8 languages; the
-// statuses with a longer text (Stopped-ago in ru and de, "Started
-// in another app" everywhere) wrap, and so end in an ellipsis here.
-func TestSubtitleOneLine(t *testing.T) {
-	for _, lang := range []string{"en", "ru", "de", "fr", "es", "ja", "zh-Hans", "ar"} {
-		for _, d := range []time.Duration{59 * time.Second, 23*time.Hour + 59*time.Minute, 12*24*time.Hour + 23*time.Hour} {
-			m := locales.In(format.Tag(lang))
+// The engine and buttons stay in one row. Long status details, including
+// a foreign server's uptime, remain available on hover in every locale.
+func TestCompactHeader(t *testing.T) {
+	for _, lang := range languages[1:] {
+		t.Run(lang, func(t *testing.T) {
+			d := 12*24*time.Hour + 23*time.Hour
 			short := format.ShortDuration(lang, d)
-			cases := []struct {
-				ph   core.Phase
-				want string
+			m := format.Messages(lang)
+			for _, tc := range []struct {
+				phase core.Phase
+				tip   string
 			}{
+				{core.PhaseStopped, m.SubStopped()},
 				{core.PhaseLoading, m.LoadingModel()},
 				{core.PhaseReady, m.SubReady(short)},
 				{core.PhaseGenerating, m.SubGenerating(short)},
@@ -57,30 +38,20 @@ func TestSubtitleOneLine(t *testing.T) {
 				{core.PhaseRestoring, m.SubReady(short)},
 				{core.PhaseError, m.SubError(short)},
 				{core.PhaseExternal, m.SubExternalShort(short)},
-			}
-			// One line of the same size, from a subtitle that is short.
-			ref := newBench(t, lang)
-			ref.show(withPhase(core.PhaseStopped), time.Hour)
-			one, ok := ref.tt.Find(m.SubStopped())
-			if !ok {
-				t.Fatalf("%s: no %q", lang, m.SubStopped())
-			}
-			for _, c := range cases {
+				{core.PhaseStopping, m.SubStopping()},
+			} {
 				b := newBench(t, lang)
-				b.show(withPhase(c.ph), d)
-				r, ok := b.tt.Find(c.want)
-				if !ok {
-					t.Errorf("%s %v %v: no %q in %q", lang, c.ph, d, c.want, b.tt.Texts())
-					continue
+				b.show(withPhase(tc.phase), d)
+				b.none(tc.tip)
+				title, ok := b.tt.Find(headerTitle)
+				quit, found := b.tt.Find(m.Quit())
+				if !ok || !found || quit.X < 0 || quit.X+quit.W > Width ||
+					title.Y+title.H/2 != quit.Y+quit.H/2 || title.H > 28 {
+					t.Errorf("phase %v: engine %+v and quit %+v must share a row", tc.phase, title, quit)
 				}
-				if r.H > one.H+0.5 {
-					t.Errorf("%s %v %v: %q is %v tall, one line is %v", lang, c.ph, d, c.want, r.H, one.H)
-				}
-				quit, ok := b.tt.Find(m.Quit())
-				if !ok || quit.X < 0 || quit.X+quit.W > Width {
-					t.Errorf("%s %v %v: the Quit button is off the panel: %+v", lang, c.ph, d, quit)
-				}
+				b.hoverEngine()
+				b.want(tc.tip)
 			}
-		}
+		})
 	}
 }
