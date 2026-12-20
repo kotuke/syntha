@@ -36,7 +36,14 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   // Load the same ES module that the installer hands to OpenCode.
   const source = (await readFile(new URL("./server.mjs", import.meta.url), "utf8"))
     .replace("/*SOCKET*/null", JSON.stringify(path))
-  const { default: plugin } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+  const { default: plugin, catalogID } = await import(`data:text/javascript,${encodeURIComponent(source + "\nexport { catalogID }")}`)
+  for (const [name, suffix] of [
+    ["Qwen4 35B-A3B", "-qwen"], ["Meta-Llama-3.1", "-llama"],
+    ["GEMMA 3", "-gemma"], ["DeepSeek-R1-Distill-Llama", "-deepseek"],
+    ["Muse Glimmer 1.5 30B", ""], ["TinyLlamaClone", ""],
+  ]) {
+    assert.equal(catalogID("splash", state.active, name), `splash-aaaaaaaaaaaaaaaa${suffix}`)
+  }
   let transform, reloads = 0
   const dispose = await plugin.setup({ provider: {
     transform(fn) { transform = fn },
@@ -71,15 +78,17 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   assert.equal(first.name, "Syntha")
   assert.equal(first.settings.baseURL, `http://127.0.0.1:${port}/v1`)
   assert.equal(first.model.name, "Qwen 4")
+  assert.equal(first.model.id, "splash-aaaaaaaaaaaaaaaa-qwen")
   assert.equal(first.model.modelID, "org/Qwen4-GGUF:Q4")
   assert.equal(first.model.limit.context, 65536)
   assert.deepEqual(first.model.capabilities.input, ["text", "image"])
   assert.deepEqual(first.model.variants.map((v) => v.id), ["low", "high"])
   assert.deepEqual(catalog({ name: "User provider" }), [])
-  state = { active: "b".repeat(64), endpoint: { engine: "llamacpp", port, generation: 2, name: "Second" } }
+  state = { active: "b".repeat(64), endpoint: { engine: "llamacpp", port, generation: 2, name: "Gemma 3" } }
   await changed(2)
   const [next] = catalog()
   assert.notEqual(next.model.id, first.model.id)
+  assert.equal(next.model.id, "llamacpp-bbbbbbbbbbbbbbbb-gemma")
   assert.equal(next.model.modelID, "Alias")
   assert.equal(next.model.limit.context, 8192)
   assert.equal(next.model.capabilities.tools, false)

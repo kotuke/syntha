@@ -29,6 +29,15 @@ function status(path) {
   })
 }
 
+// Desktop infers the maker from the catalog ID, not the display name.
+// Keep only the first known family (e.g. DeepSeek distilled from Llama).
+// Never copy a filename, repository or arbitrary alias into the catalog ID.
+function catalogID(engine, key, name) {
+  const family = name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek)(?![a-z])/i)?.[1]
+  const id = `${engine}-${key.slice(0, 16)}`
+  return family ? `${id}-${family.toLowerCase()}` : id
+}
+
 async function discover(endpoint) {
   const { port, engine, name, key, requiresKey } = endpoint
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !name || !/^[a-f0-9]{64}$/.test(key)) return
@@ -56,7 +65,7 @@ async function discover(endpoint) {
     .map((id) => ({ id, settings: { reasoningEffort: id } })) : []
   const output = Math.min(32768, Math.max(1, Math.floor(context / 4)))
   return {
-    id: `${engine}-${key.slice(0, 16)}`,
+    id: catalogID(engine, key, name),
     settings: { provider: providerID, baseURL: `${base}/v1`, apiKey },
     model: {
       name, modelID, variants,
