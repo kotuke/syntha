@@ -29,13 +29,10 @@ function status(path) {
   })
 }
 
-// Desktop infers the maker from the catalog ID, not the display name.
-// Keep only the first known family (e.g. DeepSeek distilled from Llama).
-// Never copy a filename, repository or arbitrary alias into the catalog ID.
-function catalogID(engine, key, name) {
-  const family = name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek)(?![a-z])/i)?.[1]
-  const id = `${engine}-${key.slice(0, 16)}`
-  return family ? `${id}-${family.toLowerCase()}` : id
+// Desktop's model picker checks family before the catalog ID. Prefer the
+// first recognized family in distilled names and keep saved model IDs stable.
+function modelFamily(name) {
+  return name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek)(?![a-z])/i)?.[1].toLowerCase()
 }
 
 async function discover(endpoint) {
@@ -65,10 +62,10 @@ async function discover(endpoint) {
     .map((id) => ({ id, settings: { reasoningEffort: id } })) : []
   const output = Math.min(32768, Math.max(1, Math.floor(context / 4)))
   return {
-    id: catalogID(engine, key, name),
+    id: `${engine}-${key.slice(0, 16)}`,
     settings: { provider: providerID, baseURL: `${base}/v1`, apiKey },
     model: {
-      name, modelID, variants,
+      name, modelID, variants, family: modelFamily(name),
       capabilities: {
         tools: splash ? info.tools !== false : !!caps?.supports_tools && caps.supports_tool_calls !== false,
         input: vision ? ["text", "image"] : ["text"], output: ["text"],

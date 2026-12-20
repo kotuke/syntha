@@ -91,11 +91,10 @@ plugin lists installed models by engine and shows the quantization of each
 variant. When a model is ready, select it under **Syntha** in the chat’s
 model picker.
 
-OpenCode Desktop 2.6.6 uses the model family in the catalog ID to show
+OpenCode Desktop 2.6.6 uses the model’s `family` metadata to show
 Alibaba for Qwen, Meta for Llama, Google for Gemma and DeepSeek for
-DeepSeek. The sidebar still shows the engine logo. When upgrading from
-plugin 1.1.0, you may need to reselect these models once in existing chats.
-The model ID sent to the local server stays the same.
+DeepSeek. The sidebar still shows the engine logo. Both the catalog ID
+and the model ID sent to the local server stay the same.
 
 ![Syntha’s plugin switch, OpenCode’s sidebar menu grouped by engine, and the collapsed row with a Stop button for Muse Glimmer](docs/images/opencode.png)
 
