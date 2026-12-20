@@ -151,6 +151,7 @@ func (p *Panel) doUpdate() {
 
 func (p *Panel) openDialog(d dialog) {
 	p.dlg = d
+	p.quickOpen = false
 	p.modelsOpen, p.enginesOpen = false, false
 }
 

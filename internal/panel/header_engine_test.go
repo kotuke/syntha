@@ -323,7 +323,7 @@ func TestAgentNeedsContext(t *testing.T) {
 }
 
 // The context chip beside the address: the server's window while it runs,
-// else the one chosen for the model or Auto; a click opens Settings.
+// else the one chosen for the model or Auto; Other… opens Settings.
 func TestCtxBlink(t *testing.T) {
 	for _, c := range []struct {
 		e    time.Duration
@@ -350,6 +350,11 @@ func TestContextChip(t *testing.T) {
 	b.show(v, time.Hour)
 	b.want("Context 64K")
 	b.click("Context 64K")
+	b.want("Auto", "32K", "128K", "Other…")
+	b.click("Other…")
+	if !b.p.set.ctxOther {
+		t.Fatal("custom context input did not open")
+	}
 	if b.p.screen != screenSettings {
 		t.Errorf("screen %v, want Settings", b.p.screen)
 	}

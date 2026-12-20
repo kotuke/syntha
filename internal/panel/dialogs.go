@@ -24,6 +24,17 @@ func (p *Panel) dialogs(c *ui.Context, f *frame) {
 	var buttons []dbtn
 	cut := m.CutRequests(max(1, v.Snapshot.Active+v.Snapshot.Queued))
 	switch p.dlg {
+	case dlgModelChange:
+		title, note = m.RestartModel(), m.RestartAgents()
+		if v.Phase == core.PhaseGenerating {
+			note = cut
+		}
+		buttons = []dbtn{{m.Restart(), t.fillBg, t.fillText, 600, func() {
+			apply := p.modelChange
+			p.dlg, p.modelChange = dlgNone, nil
+			apply()
+			p.act.Restart()
+		}, false}}
 	case dlgQuitBusy:
 		title, note = m.QuitTitle(), cut
 		buttons = []dbtn{{m.QuitBtn(), t.errBtn, t.err, 600, func() { p.dlg = dlgNone; p.act.Quit() }, false}}
@@ -65,6 +76,7 @@ func (p *Panel) dialogs(c *ui.Context, f *frame) {
 		}, !ready}}
 	}
 	cancel := func() {
+		p.modelChange = nil
 		if p.dlg == dlgRemove {
 			p.closeRemove()
 		}

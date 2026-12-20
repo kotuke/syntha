@@ -1,9 +1,7 @@
 package panel
 
 import (
-	"math"
 	"strconv"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -11,34 +9,7 @@ import (
 	"github.com/kotuke/syntha/internal/format"
 )
 
-const stageSlide = 180 * time.Millisecond
-
-// An engine can report several stages in one frame. Finish the current
-// slide, then take the newest stage directly. Counts change in place.
-type stageLine struct {
-	shown engine.LoadStage
-	until time.Time
-}
-
-func (p *Panel) loadingStage(c *ui.Context, f *frame) engine.LoadStage {
-	next := p.view.LoadStage
-	if p.measured {
-		return next
-	}
-	line := &p.loadLine
-	if f.still {
-		*line = stageLine{shown: next}
-	} else if line.shown.Kind != next.Kind {
-		if wait := line.until.Sub(c.Now()); wait > 0 {
-			c.After(wait)
-			return line.shown
-		}
-		line.until = c.Now().Add(stageSlide)
-	}
-	line.shown = next
-	return next
-}
-
+// Stage details are for the progress indicator's accessible description.
 func stageText(f *frame, s engine.LoadStage) string {
 	m := f.m
 	count := func() string { return strconv.Itoa(s.Done) + "/" + strconv.Itoa(s.Total) }
@@ -65,45 +36,57 @@ func stageText(f *frame, s engine.LoadStage) string {
 	}
 }
 
-func stageCaption(c *ui.Context, f *frame, kind engine.LoadStageKind, text string) {
-	const height = 18
-	ui.Column(c).Key("load-stage").Height(height).Clip().Children(func() {
-		line := txt(c, text, 11.5).Key(kind).SingleLine().FixedLineHeight(height).TextColor(f.pal.muted)
-		if !f.still {
-			line.Transition(ui.ElementTransition{
-				Duration: stageSlide, Ease: ui.EaseInOut,
-				Enter: &ui.Motion{Y: height, Opacity: 1},
-				Exit:  &ui.Motion{Y: -height, Opacity: 1},
-			})
+func (p *Panel) loadingButton(c *ui.Context, f *frame, s *mainState) {
+	t, still, start := f.pal, f.still, p.sweepAt
+	stage := p.view.LoadStage
+	// Only warm-up steps measure progress. GPU layer counts describe placement.
+	known := stage.Kind == engine.LoadWarmup && stage.Total > 0
+	done := min(max(stage.Done, 0), stage.Total)
+	row := ui.Row(c).Height(32).Radius(16).Background(t.chip).PaddingX(15).Gap(7)
+	row.Draw(func(pt *ui.Painter, r ui.Rect) {
+		fraction, ink := float32(0.5), t.warnBtn
+		if known {
+			fraction = float32(done) / float32(stage.Total)
+		} else if !still {
+			// Sweep left to right, fading at the end before the next pass.
+			phase := float32(pt.Now().Sub(start)%sweepPeriod) / float32(sweepPeriod)
+			fraction = ui.EaseInOut(phase)
+			ink = ink.Alpha(min(1, 5*(1-phase)))
+			pt.AnimationFrame()
 		}
+		pt.Clip(r, r.H/2, func() {
+			r.W *= fraction
+			pt.Fill(r, ink, 0)
+		})
+	})
+	row.Children(func() {
+		loadingSpinner(c, f)
+		progress := txt(c, s.pill, 12.5).FontWeight(600).TextColor(t.text).SingleLine().Grow(1).MinWidth(0).
+			Role(ui.RoleProgress).Description(stageText(f, stage))
+		if known {
+			progress.Range(0, float64(stage.Total), float64(done))
+		}
+		txt(c, s.act, 12.5).FontWeight(500).TextColor(t.muted).NoWrap().Shrink(0).Role(ui.RoleNone)
+		// A button is a leaf in the accessibility tree. Keep progress
+		// alongside it while the whole row remains a single click target.
+		btn(c).Absolute().Left(0).Top(0).Right(0).Bottom(0).Radius(16).Label(s.act).OnClick(p.act.Stop)
 	})
 }
 
-// Only warm-up steps measure progress. The GPU layer count describes
-// placement, not how much of the model has loaded.
-func loadBar(c *ui.Context, f *frame, label string, elapsed time.Duration, stage engine.LoadStage) {
-	t, rtl, still, start := f.pal, f.rtl, f.still, c.Now()
-	if stage.Kind == engine.LoadWarmup && stage.Total > 0 {
-		pct := 100 * float64(stage.Done) / float64(stage.Total)
-		segments(c, f, 8, 2, func(i int) ui.Color {
-			if filled(i, 30, pct) {
-				return t.warnBar
-			}
-			return t.segEmpty
-		}).Role(ui.RoleProgress).Label(label).Range(0, float64(stage.Total), float64(stage.Done))
-		return
-	}
-	ui.Box(c).Height(8).Role(ui.RoleProgress).Label(label).Draw(func(pt *ui.Painter, r ui.Rect) {
-		center := 14.5
+func loadingSpinner(c *ui.Context, f *frame) {
+	t, still := f.pal, f.still
+	var ring ui.Path
+	ui.Box(c).Size(13, 13).Shrink(0).Draw(func(pt *ui.Painter, r ui.Rect) {
+		x, y := r.X+r.W/2, r.Y+r.H/2
+		ring.Reset().Circle(x, y, r.W*6/16)
+		pt.StrokePath(&ring, r.W*2/16, t.warnBtn)
+		turn := float32(0)
 		if !still {
-			at := elapsed + pt.Now().Sub(start)
-			center = math.Mod(4+30*float64(at%sweepPeriod)/float64(sweepPeriod), 30)
+			turn = float32(pt.Now().UnixMilli()%1000) * 360 / 1000
 			pt.AnimationFrame()
 		}
-		paintSegments(pt, r, rtl, 2, func(i int) ui.Color {
-			distance := math.Abs(float64(i) - center)
-			distance = min(distance, 30-distance)
-			return t.segEmpty.Mix(t.warnBar, ui.EaseInOut(max(0, 1-float32(distance)/7)))
+		pt.Transform(ui.Rotation(turn), x, y, func() {
+			pt.StrokePath(ring.Trim(0.75, 1), r.W*2/16, t.warn)
 		})
 	})
 }

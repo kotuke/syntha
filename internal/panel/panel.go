@@ -144,8 +144,9 @@ const (
 	dlgQuitUpdating
 	dlgUpdate
 	dlgKill
-	dlgSwitch // switching the engine stops our server
-	dlgRemove // deleting an installed model from the disk: Panel.removeID
+	dlgSwitch      // switching the engine stops our server
+	dlgModelChange // confirm before saving a quick setting and restarting
+	dlgRemove      // deleting an installed model from the disk: Panel.removeID
 	// dlgRestartUpdate: restarting into Syntha's new version stops our
 	// server or a download.
 	dlgRestartUpdate
@@ -179,13 +180,15 @@ type Panel struct {
 	servedAt time.Time // the server began to answer
 	loadAt   time.Time // the last model load began
 
-	loadLine stageLine
+	sweepAt time.Time // start on the painter's clock, stable across stage changes
 
 	screen     screen
 	modelsOpen bool
 	// enginesOpen is the engine list under the header.
 	enginesOpen bool
 	dlg         dialog
+	quickOpen   bool
+	modelChange func()
 
 	// The model name being typed to download ("Add model…"): adding is set
 	// while the field shows; addBad when the engine refused the name.
@@ -315,11 +318,11 @@ func (p *Panel) SetView(v core.View) {
 		p.servedAt = now
 	}
 	// A server can fetch files and then load the model in the same phase.
-	// Time only the second part, starting with a fresh status line.
+	// Time only the second part, starting with a fresh progress sweep.
 	if v.Phase == core.PhaseLoading && (first || old.Phase != core.PhaseLoading ||
 		old.Downloading != v.Downloading || old.EngineID != v.EngineID || old.Model.ID != v.Model.ID) {
 		p.loadAt = now
-		p.loadLine = stageLine{}
+		p.sweepAt = time.Time{}
 	}
 	// The download's speed: how fast DownloadBytes grew over the last
 	// dlWindow. The engine writes in bursts; the average keeps the speed
@@ -356,9 +359,20 @@ func (p *Panel) SetView(v core.View) {
 	p.viewAt = now
 	p.view = v
 	p.gen++
+	if v.EngineID != old.EngineID || v.Model.ID != old.Model.ID || !p.canChooseModelSettings() {
+		p.quickOpen = false
+		p.modelChange = nil
+		if p.dlg == dlgModelChange {
+			p.dlg = dlgNone
+		}
+	}
 
 	// A dialog for a state that is gone closes.
 	switch p.dlg {
+	case dlgModelChange:
+		if !v.Phase.Served() {
+			p.dlg, p.modelChange = dlgNone, nil
+		}
 	case dlgQuitBusy, dlgUpdate:
 		if v.Phase != core.PhaseGenerating || v.Update == core.UpdateUpdating {
 			p.dlg = dlgNone
@@ -430,8 +444,9 @@ func (p *Panel) SetPrefs(pr Prefs) {
 func (p *Panel) Reset() {
 	p.screen = screenMain
 	p.jump = true
-	p.loadLine = stageLine{}
+	p.sweepAt = time.Time{}
 	p.modelsOpen, p.enginesOpen = false, false
+	p.quickOpen, p.modelChange = false, nil
 	p.dlg = dlgNone
 	p.addingModel, p.addText, p.addBad, p.switchTo = false, "", false, ""
 	p.add.reset(p.act)

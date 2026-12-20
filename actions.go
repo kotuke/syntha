@@ -224,13 +224,13 @@ func (a *app) PortFree(port int) bool {
 }
 
 // SetPrefs stores the settings, hands them to the supervisor and applies
-// the ones that act at once. It returns at once: the file, the Keychain and
-// the supervisor are written in the background. Never log p: it holds the
-// API key.
+// the ones that act at once. Never log p: it holds the API key.
 func (a *app) SetPrefs(p panel.Prefs) {
 	old, keyChanged := a.takePrefs(p)
 	a.persistAsync()
-	go a.applyCore()
+	// Queue Apply before a quick setting can queue Restart in this same
+	// click. The supervisor still processes both on its worker.
+	a.applyCore()
 	if keyChanged {
 		go a.storeKey()
 	}

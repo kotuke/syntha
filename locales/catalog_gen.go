@@ -3303,14 +3303,74 @@ func (msgs Messages) CtxAuto() string {
 	return Catalog.Format(msgs.locale, "ctxAuto", nil)
 }
 
-// CtxChipTip says "Context: {tokens} tokens. Click to change it in Settings"
+// QuickSettings says "Model settings"
+// in the language the app shows.
+//
+// Button next to the context size that opens the model’s draft and
+// adapter choices.
+func QuickSettings() string { return In(i18n.Locale()).QuickSettings() }
+
+// QuickSettings says "Model settings"
+// in the language of msgs.
+//
+// Button next to the context size that opens the model’s draft and
+// adapter choices.
+func (msgs Messages) QuickSettings() string {
+	return Catalog.Format(msgs.locale, "quickSettings", nil)
+}
+
+// QuickDraft says "Drafter"
+// in the language the app shows.
+//
+// Short label for the draft model selector on the main panel.
+func QuickDraft() string { return In(i18n.Locale()).QuickDraft() }
+
+// QuickDraft says "Drafter"
+// in the language of msgs.
+//
+// Short label for the draft model selector on the main panel.
+func (msgs Messages) QuickDraft() string {
+	return Catalog.Format(msgs.locale, "quickDraft", nil)
+}
+
+// QuickAdapter says "Adapter"
+// in the language the app shows.
+//
+// Label for the LoRA adapter selector on the main panel.
+func QuickAdapter() string { return In(i18n.Locale()).QuickAdapter() }
+
+// QuickAdapter says "Adapter"
+// in the language of msgs.
+//
+// Label for the LoRA adapter selector on the main panel.
+func (msgs Messages) QuickAdapter() string {
+	return Catalog.Format(msgs.locale, "quickAdapter", nil)
+}
+
+// RestartModel says "Restart the server to apply this change?"
+// in the language the app shows.
+//
+// Confirmation before changing the context, draft or adapter on a running
+// server.
+func RestartModel() string { return In(i18n.Locale()).RestartModel() }
+
+// RestartModel says "Restart the server to apply this change?"
+// in the language of msgs.
+//
+// Confirmation before changing the context, draft or adapter on a running
+// server.
+func (msgs Messages) RestartModel() string {
+	return Catalog.Format(msgs.locale, "restartModel", nil)
+}
+
+// CtxChipTip says "Context: {tokens} tokens"
 // in the language the app shows.
 //
 // Tooltip of the context chip beside the server address. {tokens} is a
 // number such as "65,536".
 func CtxChipTip(tokens string) string { return In(i18n.Locale()).CtxChipTip(tokens) }
 
-// CtxChipTip says "Context: {tokens} tokens. Click to change it in Settings"
+// CtxChipTip says "Context: {tokens} tokens"
 // in the language of msgs.
 //
 // Tooltip of the context chip beside the server address. {tokens} is a
@@ -3319,14 +3379,14 @@ func (msgs Messages) CtxChipTip(tokens string) string {
 	return Catalog.Format(msgs.locale, "ctxChipTip", map[string]any{"tokens": tokens})
 }
 
-// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own. Click to change it in Settings"
+// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own"
 // in the language the app shows.
 //
 // Tooltip of the context chip while the server is stopped and the model's
 // context is Auto.
 func CtxChipAutoTip() string { return In(i18n.Locale()).CtxChipAutoTip() }
 
-// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own. Click to change it in Settings"
+// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own"
 // in the language of msgs.
 //
 // Tooltip of the context chip while the server is stopped and the model's

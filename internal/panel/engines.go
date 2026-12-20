@@ -211,6 +211,7 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 	cur := p.pref.Contexts[model]
 	switch {
 	case s.ctxModel != model: // another model: its own size, no field
+		s.ctxQuick = false
 		s.ctxModel, s.ctxSeen, s.ctx, s.ctxOther, s.ctxText, s.ctxBad = model, cur, cur, false, "", false
 	case s.ctxSeen != cur: // stored meanwhile, here or elsewhere
 		s.ctxSeen = cur
@@ -222,25 +223,12 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 	case s.ctx == ctxOtherOpt && !s.ctxOther:
 		s.ctxOther, s.ctxText, s.ctxBad = true, "", false
 	case s.ctx != ctxOtherOpt && s.ctx != cur: // chosen in the select
-		s.ctxOther = false
+		s.ctxOther, s.ctxQuick = false, false
 		p.setContext(model, s.ctx)
 		cur = s.ctx
 	}
 
-	opts := []int{0}
-	for _, o := range ctxOptions {
-		if (native == 0 || o <= native) && (most == 0 || o <= most) {
-			opts = append(opts, o)
-		}
-	}
-	if native > 0 && (most == 0 || native <= most) && !slices.Contains(opts, native) {
-		opts = append(opts, native)
-	}
-	if cur > 0 && !slices.Contains(opts, cur) {
-		opts = append(opts, cur)
-		slices.Sort(opts)
-	}
-	opts = append(opts, ctxOtherOpt)
+	opts := contextChoices(native, most, cur)
 	// Opened from the context chip, the row blinks twice in the accent's
 	// tint (ctxBlink). It reaches 8 DIPs past the row on each side, as a
 	// highlighted list row does.
@@ -261,15 +249,7 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 	}
 	hl.Background(hl.AnimateColor("tint", tint, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseInOut}))
 	hl.Children(func() {
-		dropdown(c, f, [3]any{"ctx", s.epoch, model}, m.Context(), &s.ctx, opts, func(n int) string {
-			switch n {
-			case 0:
-				return m.CtxAuto()
-			case ctxOtherOpt:
-				return m.CtxOther()
-			}
-			return ctxName(f.loc, n)
-		}, 200)
+		dropdown(c, f, [3]any{"ctx", s.epoch, model}, m.Context(), &s.ctx, opts, f.contextName, 200)
 	})
 
 	if s.ctxOther {
@@ -290,6 +270,7 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 				s.ctxBad = false
 			}
 			if in.Shortcut(0, ui.KeyEscape) {
+				s.ctxQuick = false
 				s.ctx, s.ctxOther, s.ctxText, s.ctxBad = cur, false, "", false
 			}
 			if in.Submitted() {
@@ -309,6 +290,36 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 	case native > 0:
 		note(c, f, m.CtxNative(ctxName(f.loc, native)))
 	}
+}
+
+func contextChoices(native, most, cur int) []int {
+	if most > 0 && native > most {
+		native = most
+	}
+	opts := []int{0}
+	for _, o := range ctxOptions {
+		if (native == 0 || o <= native) && (most == 0 || o <= most) {
+			opts = append(opts, o)
+		}
+	}
+	if native > 0 && !slices.Contains(opts, native) {
+		opts = append(opts, native)
+	}
+	if cur > 0 && !slices.Contains(opts, cur) {
+		opts = append(opts, cur)
+		slices.Sort(opts)
+	}
+	return append(opts, ctxOtherOpt)
+}
+
+func (f *frame) contextName(n int) string {
+	switch n {
+	case 0:
+		return f.m.CtxAuto()
+	case ctxOtherOpt:
+		return f.m.CtxOther()
+	}
+	return ctxName(f.loc, n)
 }
 
 // ctxError is the error of the size field: no size, or past max when max
@@ -337,11 +348,18 @@ func (p *Panel) contextTyped(model string, cur int) {
 		s.ctxBad = true
 		return
 	}
-	if k*1024 > limit {
+	if k > limit/1024 {
 		s.ctxBad, s.ctxMax = true, limit
 		return
 	}
 	s.ctx, s.ctxOther, s.ctxText, s.ctxBad = k*1024, false, "", false
+	if s.ctxQuick {
+		s.ctxQuick, s.ctx, p.screen = false, cur, screenMain
+		if k*1024 != cur && p.canChooseModelSettings() {
+			p.changeModelSetting(func() { p.setContext(model, k*1024) })
+		}
+		return
+	}
 	if s.ctx != cur {
 		p.setContext(model, s.ctx)
 	}

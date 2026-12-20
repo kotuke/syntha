@@ -159,16 +159,19 @@ Look for `accepted` and `source=Notarized Developer ID`.
   not responding, stopping and error states, with the reason and the last
   log line when a start fails (port in use, missing model, not enough
   memory). Beside the address, a chip shows the model's context ("↔ 64K"):
-  the server's while it runs, else the one chosen in Settings.
-- **Model loading.** The badge counts elapsed seconds, even after a minute.
-  One line below the bar shows the latest stage reported by the engine.
-  Each new stage slides up into view unless Reduce Motion is on. Splash
-  reports weight loading, expert memory and warm-up steps. The bar fills
-  as those steps finish. For llama.cpp, Syntha runs `llama-server` with
-  `-lv 4` to show tensor loading, layers on the GPU, KV cache setup,
-  warm-up and slot initialization. This also makes the server log more
-  verbose. Without a step count, the bar shows activity. File downloads
-  have their own progress indicator.
+  the server's while it runs, else the saved choice or Auto.
+- **Quick model settings.** Click the context size to choose a preset or
+  Other… to enter a size in K tokens. The sliders beside it open the
+  available drafter and LoRA adapter choices. Each model remembers one of
+  each and can use both together. Splash always runs a drafter; choose
+  Default to use the model family's draft. Changing a quick setting while
+  loading starts the load over immediately. Once the server is running,
+  Syntha asks before saving the change and restarting.
+- **Model loading.** The Cancel button shows elapsed time and fills as
+  warm-up steps finish. Without a step count, the background shows activity.
+  Screen readers also announce the engine's current stage. Syntha runs
+  `llama-server` with `-lv 4` for these details, which makes the server log
+  more verbose. File downloads have their own progress indicator.
 - **Metrics.** Memory against the engine's budget, conversation state on
   disk, average speed over the last 10 requests, time to first token and
   prefill speed (input tokens processed per second). A chart at the bottom
