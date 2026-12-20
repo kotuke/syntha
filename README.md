@@ -86,6 +86,15 @@ setting also keeps it still.
 
 ## OpenCode Desktop
 
+Start and stop local models from the OpenCode sidebar. Syntha’s built-in
+plugin lists installed models by engine and shows the quantization of each
+variant. When a model is ready, select it under **Syntha** in the chat’s
+model picker.
+
+![Syntha’s plugin switch, OpenCode’s sidebar menu grouped by engine, and the collapsed row with a Stop button for Muse Glimmer](docs/images/opencode.png)
+
+### Set up the plugin
+
 In Syntha’s **Settings → General**, enable **OpenCode Desktop plugin**.
 Restart OpenCode Desktop if necessary and approve Syntha’s `process`
 permission. The plugin uses macOS `nc` to talk to Syntha over a private
@@ -96,11 +105,17 @@ Click the model name at the bottom of the sidebar, choose an installed
 variant under Splash or llama.cpp, then press Play. Syntha uses its saved
 context, drafter, LoRA and other settings for that exact model. Stop the
 running model before switching. The plugin cannot stop external servers.
-Once the server is ready, its model appears under **Syntha** in OpenCode’s
-model picker. This works from the menu bar too. Select it in the chat
-where you want to use it. Switching replaces the entry; stopping the
-server, quitting Syntha or disabling the plugin removes it. Idle weight
-release keeps the entry because the same server can wake on request.
+
+### How the model list stays in sync
+
+Models started from Syntha’s menu bar appear in OpenCode too.
+Switching replaces the entry; stopping the
+server, quitting Syntha or disabling the plugin removes it.
+
+If the server unloads the model to free memory while idle, the model
+stays in the picker and the sidebar still shows **Stop**. Your next
+message reloads the weights automatically, so the first reply may take
+longer.
 
 The bundled OpenCode server plugin checks Syntha’s status every two seconds,
 then reads the serving engine’s model ID, context and capabilities over
