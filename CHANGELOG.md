@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.9.0
+
+You can now change model settings directly on the server card.
+
+### New
+
+- **Context size.** Pick a preset beside the server address or choose
+  **Other…** to enter a custom size.
+- **Drafter and adapter.** Click the sliders to choose a drafter and a
+  LoRA adapter. Syntha remembers each choice per model. You can use both
+  together.
+- **Restart confirmation.** Changing a quick setting during loading starts
+  the load over immediately. Once the server is running, Syntha asks before
+  saving the change and restarting.
+
+### Improved
+
+- **Model loading.** The Cancel button shows elapsed time and fills as
+  warm-up progresses. Click anywhere on the button to stop loading.
+- **Compact header.** The engine, version and buttons now share one line.
+  Hover over the engine name to see server details, including uptime.
+
 ## 0.8.0
 
 Syntha now supports Muse Glimmer 1.5 in Splash and lets you choose the draft
