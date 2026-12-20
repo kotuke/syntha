@@ -194,6 +194,8 @@
   "login": "登录时打开",
   "blink": "运行时显示图标动画",
   "menuBar": "菜单栏",
+  "openCodePlugin": "OpenCode Desktop 插件",
+  "openCodeApproval": "使用前请在 OpenCode 中批准此插件",
   "thermalAlerts": "Mac 过热时提醒",
   "thermalBlocked": "请在系统设置 → 通知中允许 Syntha 发送通知",
   "thermalSeriousTitle": "Mac 温度过高",

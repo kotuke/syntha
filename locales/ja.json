@@ -194,6 +194,8 @@
   "login": "ログイン時に開く",
   "blink": "動作中にアイコンをアニメーション表示",
   "menuBar": "メニューバー",
+  "openCodePlugin": "OpenCode Desktop 用プラグイン",
+  "openCodeApproval": "使用前に OpenCode でプラグインを承認してください",
   "thermalAlerts": "Mac の高温時に通知",
   "thermalBlocked": "システム設定 → 通知で Syntha の通知を許可してください",
   "thermalSeriousTitle": "Mac が高温になっています",

@@ -48,7 +48,8 @@ type Settings struct {
 	// set is cleared at launch; nothing sets it now.
 	AppIcon string `json:"app_icon,omitempty"`
 	// ThermalAlerts is opt-in so launching Syntha never prompts for permission by default.
-	ThermalAlerts bool `json:"thermal_alerts,omitempty"`
+	ThermalAlerts  bool `json:"thermal_alerts,omitempty"`
+	OpenCodePlugin bool `json:"opencode_plugin,omitempty"`
 	// ManualUpdates turns the automatic download of new Syntha versions
 	// off; absent, they download by themselves.
 	ManualUpdates bool     `json:"manual_updates,omitempty"`
