@@ -41,8 +41,9 @@ FEATURES = [
     ("readme-splash-remove", "Delete with the space it frees"),
 ]
 
-# Boards taller than the others, cut to this height (2x pixels).
-CROP = {"readme-llama-network": 1062}
+# Boards taller than the others, cut to this height (2x pixels). The network
+# board keeps the API key row that its caption names.
+CROP = {"readme-llama-network": 1215}
 
 # The hero: llama.cpp with a model downloading, Splash generating, Splash
 # looking up a model's files.
