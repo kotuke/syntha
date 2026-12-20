@@ -61,7 +61,7 @@ func (p *Panel) loadingButton(c *ui.Context, f *frame, s *mainState) {
 	})
 	row.Children(func() {
 		loadingSpinner(c, f)
-		progress := txt(c, s.pill, 12.5).FontWeight(600).TextColor(t.text).SingleLine().Grow(1).MinWidth(0).
+		progress := txt(c, s.status, 12.5).FontWeight(600).TextColor(t.text).SingleLine().Grow(1).MinWidth(0).
 			Role(ui.RoleProgress).Description(stageText(f, stage))
 		if known {
 			progress.Range(0, float64(stage.Total), float64(done))

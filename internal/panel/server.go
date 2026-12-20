@@ -17,9 +17,10 @@ func (p *Panel) serverCard(c *ui.Context, f *frame, s *mainState) {
 	t, m, v := f.pal, f.m, p.view
 	crd := card(c, f, 10).Bind(&p.cardH)
 	crd.Children(func() {
-		if s.statusOnly {
-			// Install states show no pill: screen readers still hear it.
-			txt(c, s.pill, 11).Role(ui.RoleStatus).Absolute().Size(1, 1).Opacity(0)
+		if !s.isLoading && s.statusIcon == "" && s.status != "" {
+			// Keep a short announcement for installation, updates and errors
+			// whose visible text explains what happened in more detail.
+			txt(c, s.status, 11).Role(ui.RoleStatus).Absolute().Size(1, 1).Opacity(0)
 		}
 		if s.showHead {
 			ui.Row(c).Gap(8).Children(func() {
@@ -43,9 +44,6 @@ func (p *Panel) serverCard(c *ui.Context, f *frame, s *mainState) {
 						}
 						txt(c, title, 14).FontWeight(600)
 					})
-				}
-				if s.showPill {
-					p.pill(c, f, s)
 				}
 			})
 		}
@@ -214,40 +212,40 @@ func lostDraft(v core.View) string {
 	return ""
 }
 
-// pulseHalf is half the pill's pulse (sp-pulse, 1.6 s).
+// pulseHalf is half the generation icon's pulse (1.6 s).
 const pulseHalf = 800 * time.Millisecond
 
-// pill is the status pill with its icon, which spins or pulses.
-func (p *Panel) pill(c *ui.Context, f *frame, s *mainState) {
-	ui.Row(c).Gap(6).Padding(3, 8).Radius(999).Background(s.pillBg).TextColor(s.pillText).
-		Role(ui.RoleStatus).Shrink(0).Children(func() {
-		if s.pillAnim == animSpin && !f.still {
-			spinner(c, f, s.pillIcon, 2.4, 12, s.dot)
-			txt(c, s.pill, 11).FontWeight(600).NoWrap()
-			return
+// statusAction uses the same single click target and alignment as Cancel.
+func statusAction(c *ui.Context, f *frame, s *mainState, b ui.Element) {
+	b.PaddingX(15).Label(s.act).Description(s.status).Children(func() {
+		if s.statusAnim == animSpin {
+			spinner(c, f, s.statusIcon, 2.4, 13, s.statusColor)
+		} else {
+			statusIcon(c, f, s)
 		}
-		e := ico(c, s.pillIcon, 2.4, 12).TextColor(s.dot).Shrink(0)
-		sx := float32(1)
-		if s.pillFlip && f.rtl {
-			sx = -1
-		}
-		e.Scale(sx, 1)
-		if s.pillAnim == animPulse && !f.still {
-			// sp-pulse: opacity 1 → .35 and scale 1 → .7 at the middle,
-			// ease-in-out both ways, 1.6 s. Two poses, each half of it:
-			// the view builds again at each half to head for the other,
-			// and the frames between only paint.
-			now := c.Now()
-			at := time.Duration(now.UnixNano()) % (2 * pulseHalf)
-			pose := ui.Pose{Scale: 1}
-			if at < pulseHalf {
-				pose = ui.Pose{Scale: 0.7, Fade: 0.65}
-			}
-			e.AnimatePose(pose, ui.Animation{Duration: pulseHalf, Ease: ui.EaseInOut})
-			c.After(pulseHalf - at%pulseHalf)
-		}
-		txt(c, s.pill, 11).FontWeight(600).NoWrap()
+		txt(c, s.status, 12.5).FontWeight(600).SingleLine().Grow(1).MinWidth(0)
+		txt(c, s.act, 12.5).FontWeight(500).TextColor(f.pal.muted).NoWrap().Shrink(0)
 	})
+}
+
+func statusIcon(c *ui.Context, f *frame, s *mainState) {
+	e := ico(c, s.statusIcon, 2.4, 13).TextColor(s.statusColor).Shrink(0)
+	mirror(e, s.statusFlip && f.rtl)
+	if s.statusAnim != animPulse || f.still {
+		return
+	}
+	// sp-pulse: opacity 1 → .35 and scale 1 → .7 at the middle,
+	// ease-in-out both ways, 1.6 s. Two poses, each half of it:
+	// the view builds again at each half to head for the other,
+	// and the frames between only paint.
+	now := c.Now()
+	at := time.Duration(now.UnixNano()) % (2 * pulseHalf)
+	pose := ui.Pose{Scale: 1}
+	if at < pulseHalf {
+		pose = ui.Pose{Scale: 0.7, Fade: 0.65}
+	}
+	e.AnimatePose(pose, ui.Animation{Duration: pulseHalf, Ease: ui.EaseInOut})
+	c.After(pulseHalf - at%pulseHalf)
 }
 
 // sweep is the loading bar: a block of 6 lit segments runs to the end of
@@ -657,12 +655,13 @@ func (p *Panel) controls(c *ui.Context, f *frame, s *mainState) {
 	case mainStopping:
 		b.Opacity(0.6).Cursor(ui.CursorDefault)
 	}
+	if s.statusIcon != "" {
+		statusAction(c, f, s, b)
+		return
+	}
 	b.Children(func() {
-		switch s.main {
-		case mainStart, mainStartOn, mainRestart:
+		if s.main != mainStopping {
 			ico(c, "player-play-filled", 0, 13)
-		case mainStop, mainKill:
-			ico(c, "player-stop-filled", 0, 12)
 		}
 		txt(c, s.act, 12.5).FontWeight(600).NoWrap()
 	})

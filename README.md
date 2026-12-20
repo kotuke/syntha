@@ -156,8 +156,10 @@ Look for `accepted` and `source=Notarized Developer ID`.
   stops it when you quit. A server started elsewhere (for example in a
   terminal) is detected and shown as running outside the panel.
 - **State at a glance.** The menu-bar icon shows the active engine’s state.
-  The panel shows loading, ready, generating, unloaded,
-  not responding, stopping and error states, with the reason and the last
+  The model name gets the full row. When stopped, the button just says
+  Start. While running, the same button shows the state (loading, ready,
+  generating or unloaded) alongside its action. Click anywhere on it.
+  The panel warns when the server stops responding and shows the reason and the last
   log line when a start fails (port in use, missing model, not enough
   memory). Beside the address, a chip shows the model's context ("↔ 64K"):
   the server's while it runs, else the saved choice or Auto.
