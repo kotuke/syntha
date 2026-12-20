@@ -56,6 +56,7 @@ type settingsState struct {
 	ctxModel string // the model ctx belongs to
 	ctxSeen  int    // its stored size as the last frame saw it
 	ctxOther bool
+	ctxQuick bool // Other… opened from the main panel; return there on submit
 	ctxText  string
 	ctxBad   bool
 	ctxMax   int // with ctxBad: the size typed is past this most; 0 = no size
@@ -102,7 +103,7 @@ func (s *settingsState) reset(pr Prefs) {
 	s.hostsOpen = false
 	s.flashCtx, s.revealCtx = time.Time{}, false
 	s.checkAsked, s.checkSeq = false, 0
-	s.ctxOther, s.ctxText, s.ctxBad, s.ctxModel = false, "", false, ""
+	s.ctxOther, s.ctxQuick, s.ctxText, s.ctxBad, s.ctxModel = false, false, "", false, ""
 	s.epoch++
 	s.sync(pr)
 }
@@ -125,6 +126,7 @@ func languageName(tag string) string {
 
 func (p *Panel) openSettings(focusPort bool) {
 	p.screen = screenSettings
+	p.quickOpen, p.modelChange = false, nil
 	p.modelsOpen, p.enginesOpen, p.dlg, p.switchTo = false, false, dlgNone, ""
 	p.set.opened = p.pref
 	p.set.opened.AllowedHosts = slices.Clone(p.pref.AllowedHosts)
@@ -742,48 +744,64 @@ func dropdown[T comparable](c *ui.Context, f *frame, key any, label string, sel 
 		if d.Trigger.Hovered() || d.Trigger.FocusVisible() {
 			d.Trigger.Background(t.rowHover)
 		}
-		d.Popup(func(pop ui.Element) {
+		choiceList(c, f, d, *sel, opts, name, width, false)
+	})
+}
+
+// choiceList keeps the same check column and keyboard behavior for Settings
+// and the much shorter main panel. A long menu there can cover its trigger.
+func choiceList[T comparable](c *ui.Context, f *frame, d ui.SelectParts[T], sel T, opts []T, name func(T) string, width float32, compact bool) {
+	t := f.pal
+	d.Popup(func(pop ui.Element) {
+		visibleRows := 10
+		if compact {
+			_, h := c.Size()
+			visibleRows = max(1, min(visibleRows, (int(h)-20)/32))
+			pop.AttachTo(d.Trigger, ui.AnchorTopEnd, ui.AnchorTopEnd)
+		} else {
 			pop.AttachTo(d.Trigger, ui.AnchorTopEnd, ui.AnchorBottomEnd).Margin(0, 0, 6, 0)
 			if f.rtl {
 				pop.Left(-6)
 			} else {
 				pop.Left(6)
 			}
-			w := width
+		}
+		w := width
+		for _, o := range opts {
+			// The surface sets tabular figures, which MeasureText does
+			// not: every digit is measured as a 0, as wide as they are.
+			tw, _ := c.MeasureText(0, ui.Span{Text: tabular(name(o)), Size: 12.5})
+			// The surface's padding and border, the item's padding,
+			// its check column and the gap after it.
+			w = max(w, tw+2*6+2+2*8+choiceLeadWidth+8+1)
+		}
+		w = min(w, dropdownMax)
+		// 2 pt between rows, as in the engine and model lists, so a
+		// highlighted row never touches the next one.
+		popSurface(pop.Width(w).MinWidth(w).Padding(6).Gap(2), f)
+		items := func() {
 			for _, o := range opts {
-				// The surface sets tabular figures, which MeasureText does
-				// not: every digit is measured as a 0, as wide as they are.
-				tw, _ := c.MeasureText(0, ui.Span{Text: tabular(name(o)), Size: 12.5})
-				// The surface's padding and border, the item's padding,
-				// its check column and the gap after it.
-				w = max(w, tw+2*6+2+2*8+choiceLeadWidth+8+1)
-			}
-			w = min(w, dropdownMax)
-			// 2 pt between rows, as in the engine and model lists, so a
-			// highlighted row never touches the next one.
-			popSurface(pop.Width(w).MinWidth(w).Padding(6).Gap(2), f)
-			items := func() {
-				for _, o := range opts {
-					on := o == *sel
-					it := d.Item(o).Height(30).Radius(8).PaddingX(8).Gap(8).Cursor(ui.CursorPointer)
-					if on || it.Highlighted() {
-						it.Background(t.rowHover)
-					}
-					it.Children(func() {
-						choiceLead(c, f, on)
-						// The name sits at the start even when it reads the
-						// other way, as العربية in an English list.
-						txt(c, name(o), 12.5).SingleLine().Shrink(1).MinWidth(0)
-					})
+				on := o == sel
+				it := d.Item(o).Height(30).Radius(8).PaddingX(8).Gap(8).Cursor(ui.CursorPointer)
+				if compact {
+					it.Label(name(o)).Tooltip(name(o)).Role(ui.RoleMenuItemRadio)
 				}
+				if on || it.Highlighted() {
+					it.Background(t.rowHover)
+				}
+				it.Children(func() {
+					choiceLead(c, f, on)
+					// The name sits at the start even when it reads the
+					// other way, as العربية in an English list.
+					txt(c, name(o), 12.5).SingleLine().Shrink(1).MinWidth(0)
+				})
 			}
-			const visibleRows = 10
-			if len(opts) > visibleRows {
-				ui.Scroll(c).MaxHeight(visibleRows*32 - 2).Gap(2).Children(items)
-			} else {
-				items()
-			}
-		})
+		}
+		if len(opts) > visibleRows {
+			ui.Scroll(c).MaxHeight(float32(visibleRows*32 - 2)).Gap(2).Children(items)
+		} else {
+			items()
+		}
 	})
 }
 

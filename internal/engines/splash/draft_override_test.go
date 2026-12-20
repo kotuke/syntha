@@ -48,7 +48,7 @@ func TestDraftSources(t *testing.T) {
 		"model.safetensors": nil,
 	})
 	s := &Splash{hubDirs: []string{root, root}}
-	want := []engine.DraftSource{{ID: museRepo, Name: museRepo}}
+	want := []engine.DraftSource{{ID: museRepo, Name: museRepo, ShortName: "DFlash2"}}
 	if got := s.draftSources(); !slices.Equal(got, want) {
 		t.Fatalf("draftSources = %+v, want %+v", got, want)
 	}
@@ -151,7 +151,7 @@ func TestModelsOfferDraftSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []engine.DraftSource{{ID: museRepo, Name: museRepo}}
+	want := []engine.DraftSource{{ID: museRepo, Name: museRepo, ShortName: "DFlash2"}}
 	if len(models) != 1 || !slices.Equal(models[0].Features.DraftSources, want) {
 		t.Fatalf("models = %+v, want draft source %+v", models, want)
 	}

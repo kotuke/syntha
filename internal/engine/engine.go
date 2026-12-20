@@ -272,7 +272,8 @@ type Adapter struct {
 // DraftSource is a locally cached draft the engine can be told to use
 // instead of the model family's default one, e.g. a Hub repository ID.
 type DraftSource struct {
-	ID, Name string
+	ID, Name  string
+	ShortName string // optional architecture label for compact displays
 }
 
 // Features are what a model can load besides its text weights.

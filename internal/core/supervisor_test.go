@@ -156,6 +156,12 @@ func (e *fakeEngine) ServeCommand(c engine.Config) ([]string, []string) {
 	if c.ContextTokens > 0 {
 		argv = append(argv, "--ctx", fmt.Sprint(c.ContextTokens))
 	}
+	if c.DraftModel != "" {
+		argv = append(argv, "--draft-model", c.DraftModel)
+	}
+	if c.LoRA != "" {
+		argv = append(argv, "--lora", c.LoRA)
+	}
 	if c.ModelUpdates {
 		argv = append(argv, "--online")
 	}
@@ -1432,6 +1438,37 @@ func TestRunAgentGivesUpOnError(t *testing.T) {
 	h.s.Close() // waits for the agent goroutine
 	if len(h.term) != 0 {
 		t.Error("agent opened after a failed start")
+	}
+}
+
+func TestRestartWhileLoadingAppliesModelSettings(t *testing.T) {
+	h := newHarness(t, newFakeEngine())
+	h.s.Start()
+	h.waitPhase(PhaseLoading)
+	old := h.st.last()
+	old.exitOn = nil // hold the first process until the test lets it exit
+	defer old.exit(0)
+
+	st := h.s.Settings()
+	key := ModelKey{"fake", st.Model}
+	st.Contexts = map[ModelKey]int{key: 65536}
+	st.Options = map[ModelKey]engine.ModelOptions{key: {DraftModel: "m/draft", LoRA: "/cache/a"}}
+	h.s.Apply(st)
+	h.s.Restart()
+	h.waitPhase(PhaseStopping)
+	if got := old.sent(); !slices.Equal(got, []syscall.Signal{syscall.SIGINT}) || h.st.count() != 1 {
+		t.Fatalf("before exit: signals %v, starts %d", got, h.st.count())
+	}
+	old.exit(0)
+
+	v := h.waitPhase(PhaseLoading)
+	want := []string{"/fake/serve", "--model", "m/b", "--port", fmt.Sprint(h.port),
+		"--ctx", "65536", "--draft-model", "m/draft", "--lora", "/cache/a"}
+	if got := h.st.last().argv; !slices.Equal(got, want) {
+		t.Errorf("restart argv %v, want %v", got, want)
+	}
+	if v.PendingRestart || v.Download != "" {
+		t.Errorf("pending restart %v, download %q", v.PendingRestart, v.Download)
 	}
 }
 

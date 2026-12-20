@@ -57,14 +57,10 @@ func (p *Panel) serverCard(c *ui.Context, f *frame, s *mainState) {
 				label := joinLeft(s.progressText, s.progressLeft)
 				if pct := p.downloadPercent(); s.downloading && pct >= 0 {
 					p.downloadBar(c, f, label, pct)
-				} else if s.isLoading && !s.downloading {
-					loadBar(c, f, label, f.now.Sub(p.loadAt), s.loadStage)
 				} else {
 					sweep(c, f, label)
 				}
-				if s.isLoading && !s.downloading {
-					stageCaption(c, f, s.loadStage.Kind, label)
-				} else if s.progressLeft != "" {
+				if s.progressLeft != "" {
 					progressLine(c, f, s.progressText, s.progressLeft, 11.5)
 				} else {
 					txt(c, s.progressText, 11.5).TextColor(t.muted)
@@ -619,7 +615,7 @@ func (p *Panel) modelRow(c *ui.Context, f *frame, md engine.Model) {
 	})
 }
 
-// controls: the chip row (the address and the context) and the main button.
+// controls: the address, model settings and main button.
 func (p *Panel) controls(c *ui.Context, f *frame, s *mainState) {
 	t, m, v := f.pal, f.m, p.view
 	ui.Row(c).Gap(6).Wrap().Children(func() {
@@ -635,9 +631,14 @@ func (p *Panel) controls(c *ui.Context, f *frame, s *mainState) {
 		}
 		if v.Model.ID != "" {
 			p.contextChip(c, f, s)
+			p.quickSettings(c, f)
 		}
 	})
 	if !s.showMain {
+		return
+	}
+	if s.isLoading {
+		p.loadingButton(c, f, s)
 		return
 	}
 	b := btn(c).Height(32).Radius(16).Background(s.actBg).TextColor(s.actText).Gap(7)
@@ -677,9 +678,8 @@ const (
 // contextChip is the context of the model beside the address: "↔ 64K".
 // While the server runs it is the window the server reports
 // (Snapshot.ContextTokens); else the one Settings chose for the model, or
-// "Auto". The tooltip gives the tokens; a click opens Settings, where the
-// model's context is chosen, and makes that row stand out for a moment
-// (contextRow), so the eye finds it among the others.
+// "Auto". The menu checks the saved choice, even when Auto resolved to a
+// specific window. Other… opens the custom size field in Settings.
 func (p *Panel) contextChip(c *ui.Context, f *frame, s *mainState) {
 	t, m, v := f.pal, f.m, p.view
 	tokens := 0
@@ -693,18 +693,37 @@ func (p *Panel) contextChip(c *ui.Context, f *frame, s *mainState) {
 	if tokens > 0 {
 		label, tip = ctxName(f.loc, tokens), m.CtxChipTip(format.Number(f.loc, float64(tokens), 0))
 	}
-	b := btn(c).Key("context-chip").Height(22).Radius(11).Background(t.chip).TextColor(t.soft).PaddingX(8).Gap(4).
-		Label(m.Context() + " " + label).Description(tip).Tooltip(tip)
+	model := v.Model.ID
+	if !p.canChooseModelSettings() {
+		ui.Row(c).Height(22).Radius(11).Background(t.chip).TextColor(t.soft).PaddingX(8).Gap(4).
+			Label(m.Context() + " " + label).Tooltip(tip).Children(func() {
+			ico(c, "arrows-horizontal", 2, 12)
+			txt(c, label, 11.5).NoWrap()
+		})
+		return
+	}
+	cur := p.pref.Contexts[model]
+	sel := cur
+	d := ui.SelectBase(c.Key([4]any{"context-chip", p.set.epoch, v.EngineID, model}), &sel)
+	b := d.Trigger.Height(22).Radius(11).Background(t.chip).TextColor(t.soft).PaddingStart(8).PaddingEnd(6).Gap(4).
+		Cursor(ui.CursorPointer).Label(m.Context() + " " + label).Value(f.contextName(cur)).Description(tip).Tooltip(tip)
 	if b.Hovered() || b.FocusVisible() {
 		b.Background(t.rowHover).TextColor(t.text)
 	}
-	b.OnClick(func() {
-		p.openSettings(false)
-		p.set.revealCtx = true
-	}).Children(func() {
+	b.Children(func() {
 		ico(c, "arrows-horizontal", 2, 12)
 		txt(c, label, 11.5).NoWrap()
+		ico(c, "chevron-down", 2.4, 12)
 	})
+	opts := contextChoices(v.Model.ContextLength, v.Model.MaxContext, cur)
+	choiceList(c, f, d, cur, opts, f.contextName, 144, true)
+	if sel == ctxOtherOpt {
+		p.openSettings(false)
+		p.set.ctxModel, p.set.ctxSeen, p.set.ctx = model, cur, ctxOtherOpt
+		p.set.revealCtx, p.set.ctxQuick = true, true
+	} else if sel != cur {
+		p.changeModelSetting(func() { p.setContext(model, sel) })
+	}
 }
 
 // ctxBlinks are the steps of the context row's blink after the context

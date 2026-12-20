@@ -401,9 +401,10 @@ func boards() []board {
 			b.called("SelectModel orcarouter/OrcaCyber-Mini-1.0:Q4")
 			b.none(locales.In("en").PopNote())
 		}},
-		{name: "loading", build: func(b *bench) { b.show(withPhase(core.PhaseLoading), 24*time.Second) },
+		{name: "loading", build: func(b *bench) { b.show(withPhase(core.PhaseLoading), 6*time.Second) },
 			check: func(b *bench) {
-				b.want("Loading · 24 s", en.LoadingModel(), en.LoadingText(), "Cancel")
+				b.want("Loading · 6 s", en.LoadingModel(), "Cancel")
+				b.none(en.LoadingText())
 				b.click("Cancel")
 				b.called("Stop")
 			}},
@@ -412,7 +413,8 @@ func boards() []board {
 			v.LoadStage = engine.LoadStage{Kind: engine.LoadWarmup, Done: 9, Total: 15}
 			b.show(v, 17*time.Second)
 		}, check: func(b *bench) {
-			b.want("Loading · 17 s", en.LoadWarmupSteps("9/15"), "Cancel")
+			b.want("Loading · 17 s", "Cancel")
+			b.none(en.LoadWarmupSteps("9/15"))
 		}},
 		{name: "ready", build: func(b *bench) { b.show(withPhase(core.PhaseReady), 2*time.Hour+14*time.Minute) },
 			check: func(b *bench) {
@@ -1032,6 +1034,7 @@ func langBoards() []board {
 func allBoards() []board {
 	all := append(append(boards(), engineBoards()...), headerBoards()...)
 	all = append(append(all, idleBoards()...), featureBoards()...)
+	all = append(all, quickBoards()...)
 	all = append(append(all, reviewBoards()...), jobBoards()...)
 	all = append(all, langBoards()...)
 	all = append(append(append(all, removeBoards()...), readmeBoards()...), adoptBoards()...)

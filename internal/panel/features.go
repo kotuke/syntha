@@ -98,37 +98,18 @@ func (p *Panel) featureRows(c *ui.Context, f *frame) {
 			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.NoVision = !on })
 		}
 	}
-	if len(md.Features.Adapters) > 0 || opt.LoRA != "" {
-		sel := opt.LoRA
-		ids := []string{""}
-		names := map[string]string{"": m.DraftOff()}
-		for _, a := range md.Features.Adapters {
-			ids = append(ids, a.ID)
-			names[a.ID] = a.Name
-		}
-		if _, ok := names[sel]; !ok {
-			names[sel] = m.LoraMissing()
-		}
-		dropdown(c, f, [2]any{"lora", md.ID}, "LoRA", &sel, ids, func(id string) string { return names[id] }, 240)
-		if sel != opt.LoRA {
-			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.LoRA = sel })
+	choose := func(key, label string, list modelChoices, width float32) {
+		sel := list.selected
+		dropdown(c, f, [2]any{key, md.ID}, label, &sel, list.ids, list.name, width)
+		if sel != list.selected {
+			p.setOptions(md.ID, func(o *engine.ModelOptions) { list.set(o, sel) })
 		}
 	}
+	if len(md.Features.Adapters) > 0 || opt.LoRA != "" {
+		choose("lora", "LoRA", f.adapterChoices(md, opt), 240)
+	}
 	if len(md.Features.DraftSources) > 0 || opt.DraftModel != "" {
-		sel := opt.DraftModel
-		ids := []string{""}
-		names := map[string]string{"": m.DraftDefault()}
-		for _, d := range md.Features.DraftSources {
-			ids = append(ids, d.ID)
-			names[d.ID] = d.Name
-		}
-		if _, ok := names[sel]; !ok {
-			names[sel] = m.DraftMissing()
-		}
-		dropdown(c, f, [2]any{"draft-model", md.ID}, m.DraftModelLabel(), &sel, ids, func(id string) string { return names[id] }, 240)
-		if sel != opt.DraftModel {
-			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.DraftModel = sel })
-		}
+		choose("draft-model", m.DraftModelLabel(), f.sourceChoices(md, opt), 240)
 	}
 	drafts := md.Features.Drafts
 	switch {
@@ -149,34 +130,63 @@ func (p *Panel) featureRows(c *ui.Context, f *frame) {
 			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.Draft = choice })
 		}
 	default:
-		off := draftChoice(drafts, nil)
-		opts := []string{off}
-		for _, d := range drafts {
-			opts = append(opts, d.ID)
-		}
-		sel, was := off, off
-		if d := engine.ActiveDraft(md, opt.Draft); d != nil {
-			sel, was = d.ID, d.ID
-		}
-		dropdown(c, f, [2]any{"draft", md.ID}, m.Draft(), &sel, opts, func(id string) string {
-			for _, d := range drafts {
-				if d.ID == id {
-					return draftName(d)
-				}
-			}
-			return m.DraftOff()
-		}, 200)
-		if sel != was {
-			var pick *engine.Draft
-			for i := range drafts {
-				if drafts[i].ID == sel {
-					pick = &drafts[i]
-				}
-			}
-			choice := draftChoice(drafts, pick)
-			p.setOptions(md.ID, func(o *engine.ModelOptions) { o.Draft = choice })
+		choose("draft", m.Draft(), f.draftChoices(md, opt), 200)
+	}
+}
+
+// The main panel and Settings select the same opaque IDs. A missing
+// snapshot still has a display name, but cannot be selected again.
+type modelChoices struct {
+	selected string
+	short    string // compact label of the selected option, if available
+	ids      []string
+	names    map[string]string
+	set      func(*engine.ModelOptions, string)
+}
+
+func (l modelChoices) name(id string) string { return l.names[id] }
+
+func (f *frame) adapterChoices(md engine.Model, opt engine.ModelOptions) modelChoices {
+	l := modelChoices{selected: opt.LoRA, ids: []string{""}, names: map[string]string{"": f.m.DraftOff()},
+		set: func(o *engine.ModelOptions, id string) { o.LoRA = id }}
+	for _, a := range md.Features.Adapters {
+		l.ids = append(l.ids, a.ID)
+		l.names[a.ID] = a.Name
+	}
+	if _, ok := l.names[l.selected]; !ok {
+		l.names[l.selected] = f.m.LoraMissing()
+	}
+	return l
+}
+
+func (f *frame) sourceChoices(md engine.Model, opt engine.ModelOptions) modelChoices {
+	l := modelChoices{selected: opt.DraftModel, ids: []string{""}, names: map[string]string{"": f.m.DraftDefault()},
+		set: func(o *engine.ModelOptions, id string) { o.DraftModel = id }}
+	for _, d := range md.Features.DraftSources {
+		l.ids = append(l.ids, d.ID)
+		l.names[d.ID] = d.Name
+		if d.ID == l.selected {
+			l.short = d.ShortName
 		}
 	}
+	if _, ok := l.names[l.selected]; !ok {
+		l.names[l.selected] = f.m.DraftMissing()
+	}
+	return l
+}
+
+func (f *frame) draftChoices(md engine.Model, opt engine.ModelOptions) modelChoices {
+	drafts := md.Features.Drafts
+	off := draftChoice(drafts, nil)
+	l := modelChoices{selected: draftChoice(drafts, engine.ActiveDraft(md, opt.Draft)),
+		ids: []string{off}, names: map[string]string{off: f.m.DraftOff()},
+		set: func(o *engine.ModelOptions, id string) { o.Draft = id }}
+	for _, d := range drafts {
+		id := draftChoice(drafts, &d)
+		l.ids = append(l.ids, id)
+		l.names[id] = draftName(d)
+	}
+	return l
 }
 
 // draftChoice is the Config.Draft that runs d of drafts, or none when d is
@@ -213,7 +223,7 @@ func (p *Panel) draftTip(f *frame, d engine.Draft) string {
 	return m.DraftModelTip(d.Name, format.GB(f.loc, d.SizeBytes))
 }
 
-// setOptions changes the vision and draft choices of model.
+// setOptions changes the vision, adapter and draft choices of model.
 func (p *Panel) setOptions(model string, change func(o *engine.ModelOptions)) {
 	p.commit(func(pr *Prefs) {
 		o := pr.Options[model]

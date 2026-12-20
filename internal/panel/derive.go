@@ -64,14 +64,13 @@ type mainState struct {
 	isNoInstaller         bool
 	isInstalling          bool
 	isInstallFailed       bool
-	isLoading, isError    bool
-	loadStage             engine.LoadStage
+	isLoading, isError    bool // isLoading is the model load after any download
 	isExternal, isHang    bool
 	updAvail, isUpdating  bool
 	updFailed             bool
 	warnOn                bool
 	warnText              string
-	isProgress            bool
+	isProgress            bool // a separate bar for a download, install or update
 	progressText, cmd     string
 	progressLeft          string // the time left of a download, "~6 min" (progressText)
 	showHead, showPill    bool
@@ -253,14 +252,19 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 		s.main, s.act = mainStart, m.ActStart()
 		start(&s)
 	case core.PhaseLoading:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillLoading(), t.warnText, t.warnBg, t.warnBar, "loader-2", animSpin
 		if v.Downloading {
+			s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillDownloading(), t.warnText, t.warnBg, t.warnBar, "loader-2", animSpin
 			s.sub = m.SubLoading(since(p.phaseAt))
 		} else {
+			s.isLoading = true
 			s.sub = m.LoadingModel()
-			s.pill = joinLeft(s.pill, m.DurShortSeconds(int(max(0, f.now.Sub(p.loadAt))/time.Second)))
+			elapsed := max(0, f.now.Sub(p.loadAt))
+			s.pill = joinLeft(m.PillLoading(), m.DurShortSeconds(int(elapsed/time.Second)))
+			if !p.measured && p.sweepAt.IsZero() {
+				p.sweepAt = c.Now().Add(-elapsed)
+			}
 		}
-		s.main, s.act, s.isLoading = mainStop, m.ActCancel(), true
+		s.main, s.act = mainStop, m.ActCancel()
 		neutral(&s)
 	case core.PhaseReady:
 		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillReady(), t.okText, t.okBg, t.okBar, "circle-check"
@@ -373,7 +377,6 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 		s.warnText = m.HangNote(dur(f.now.Sub(p.phaseAt) + hangAfter))
 	}
 
-	s.isProgress = s.isLoading || s.isUpdating || s.isInstalling
 	switch {
 	case s.isUpdating:
 		s.progressText = m.UpdText()
@@ -381,17 +384,14 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 	case s.isInstalling:
 		s.progressText = m.InstProgress(v.Engine)
 		s.cmd = v.Install.InstallCommand
-	case v.Downloading:
+	case v.Phase == core.PhaseLoading && v.Downloading:
 		s.downloading = true
-		s.pill = m.PillDownloading()
 		s.progressText, s.progressLeft = p.downloadText(f)
-	case s.isLoading:
-		s.loadStage = p.loadingStage(c, f)
-		s.progressText = stageText(f, s.loadStage)
 	}
+	s.isProgress = s.downloading || s.isUpdating || s.isInstalling
 
 	s.showHead = !(s.isInstalling || s.isInstallFailed)
-	s.showPill = !s.isInstall
+	s.showPill = !s.isInstall && !s.isLoading
 	s.suggest = !s.isInstall && !s.isUpdating && p.suggesting()
 	s.hasModel = !s.isInstall && !s.suggest
 	s.showChat = !s.isInstall && v.Caps.Chat

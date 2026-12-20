@@ -36,7 +36,7 @@ func (s *Splash) draftSources() []engine.DraftSource {
 			}
 			seen[repo.Name()] = true
 			id := owner + "/" + name
-			out = append(out, engine.DraftSource{ID: id, Name: id})
+			out = append(out, engine.DraftSource{ID: id, Name: id, ShortName: "DFlash2"})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
