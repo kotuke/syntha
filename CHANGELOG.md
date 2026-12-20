@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.1
+
+Long model names now have the full width of the server card.
+
+### Fixed
+
+- **Server status.** Removed the badge beside the model name in every
+  state. When the server is stopped, the button simply says **Start**.
+  While it runs, the button shows the current state alongside the action.
+  Click anywhere on the button to use that action.
+
 ## 0.9.0
 
 You can now change model settings directly on the server card.
