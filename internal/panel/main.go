@@ -167,68 +167,66 @@ func (p *Panel) quit(s *mainState) {
 	p.openDialog(s.quit)
 }
 
-// Header: engine tile, name and version (the engine choice), update chip,
-// sub line, buttons.
+// Keep the engine and toolbar on one line. The server card shows the
+// current state; hovering the engine reveals details such as uptime.
 func (p *Panel) header(c *ui.Context, f *frame, s *mainState) {
 	t, m, v := f.pal, f.m, p.view
 	hdr := ui.Row(c).Gap(6).Padding(2, 2, 0, 2).Bind(&p.headH)
 	hdr.Children(func() {
-		engineTile(c, f, v.Logo, 24, 3)
-		ui.Column(c).Grow(1).MinWidth(0).Bind(&p.titleH).Children(func() {
-			ui.Row(c).Gap(6).Children(func() {
-				spans := []ui.Span{{Text: v.Engine, Size: 14, Weight: 600}}
-				if v.Version != "" {
-					// The mockup sets the version at 14 too, but digits are as tall
-					// as capitals and next to the lowercase name they read larger:
-					// 13 pt makes the version no larger than the name.
-					spans = append(spans, ui.Span{Text: " " + format.Isolate(f.loc, v.Version), Size: versionSize, Weight: 400, Color: t.muted})
-				}
-				// The title ends in an ellipsis rather than run under what
-				// follows it, should a language leave it too little room.
-				title := func() ui.Element {
-					return ui.RichText(c, spans...).FixedLineHeight(lineHeight(f.loc, 14, "", false)).SingleLine()
-				}
-				// The update chip shows the version it brings where it fits
-				// beside the whole title, else only its arrow: the installed
-				// version is not cut for it.
-				chipText := true
-				if room := p.titleH.Bounds(c).W; s.updAvail && room > 0 {
-					w, _ := c.MeasureText(0, spans...)
-					if p.switcherOn() {
-						w += 3 + 13 // the chevron and its gap
-					}
-					cw, _ := c.MeasureText(0, ui.Span{Text: v.Latest, Size: 11, Weight: 600})
-					chipText = w+6+5+11+3+cw+7 <= room
-				}
-				if chipText != p.chipText {
-					p.chipText = chipText
-					c.AnimationFrame() // the layout changes: measure again
-				}
+		engineTile(c, f, v.Logo, 20, 2)
+		ui.Row(c).Gap(6).Grow(1).MinWidth(0).Bind(&p.titleH).Children(func() {
+			spans := []ui.Span{{Text: v.Engine, Size: 14, Weight: 600}}
+			if v.Version != "" {
+				// The mockup sets the version at 14 too, but digits are as tall
+				// as capitals and next to the lowercase name they read larger:
+				// 13 pt makes the version no larger than the name.
+				spans = append(spans, ui.Span{Text: " " + format.Isolate(f.loc, v.Version), Size: versionSize, Weight: 400, Color: t.muted})
+			}
+			// The title ends in an ellipsis rather than run under what
+			// follows it, should a language leave it too little room.
+			title := func() ui.Element {
+				return ui.RichText(c, spans...).FixedLineHeight(lineHeight(f.loc, 14, "", false)).SingleLine()
+			}
+			// The update chip shows the version it brings where it fits
+			// beside the whole title, else only its arrow: the installed
+			// version is not cut for it.
+			chipText := true
+			if room := p.titleH.Bounds(c).W; s.updAvail && room > 0 {
+				w, _ := c.MeasureText(0, spans...)
 				if p.switcherOn() {
-					p.engineSwitch(c, f, hdr, title, strings.TrimSpace(v.Engine+" "+v.Version))
+					w += 3 + 13 // the chevron and its gap
+				}
+				cw, _ := c.MeasureText(0, ui.Span{Text: v.Latest, Size: 11, Weight: 600})
+				chipText = w+6+5+11+3+cw+7 <= room
+			}
+			if chipText != p.chipText {
+				p.chipText = chipText
+				c.AnimationFrame() // the layout changes: measure again
+			}
+			var name ui.Element
+			label := strings.TrimSpace(v.Engine + " " + v.Version)
+			if p.switcherOn() {
+				name = p.engineSwitch(c, f, hdr, title, label)
+			} else {
+				name = title().Label(label).Shrink(1).MinWidth(0)
+			}
+			name.Tooltip(s.sub).Description(s.sub)
+			if s.updAvail {
+				label := m.Avail(v.Latest)
+				chip := btn(c).Radius(999).Background(t.chip).TextColor(t.text).PaddingY(2).Shrink(0).
+					Label(label).Tooltip(label).OnClick(p.doUpdate)
+				if chipText {
+					chip.PaddingStart(5).PaddingEnd(7).Gap(3)
 				} else {
-					title()
+					chip.PaddingX(4)
 				}
-				if s.updAvail {
-					label := m.Avail(v.Latest)
-					chip := btn(c).Radius(999).Background(t.chip).TextColor(t.text).PaddingY(2).Shrink(0).
-						Label(label).Tooltip(label).OnClick(p.doUpdate)
+				chip.Children(func() {
+					ico(c, "arrow-up", 2.6, 11)
 					if chipText {
-						chip.PaddingStart(5).PaddingEnd(7).Gap(3)
-					} else {
-						chip.PaddingX(4)
+						txt(c, v.Latest, 11).FontWeight(600).NoWrap().Direction(ui.LeftToRight)
 					}
-					chip.Children(func() {
-						ico(c, "arrow-up", 2.6, 11)
-						if chipText {
-							txt(c, v.Latest, 11).FontWeight(600).NoWrap().Direction(ui.LeftToRight)
-						}
-					})
-				}
-			})
-			// One line: the short durations make it fit; if a language still
-			// runs over, it ends in an ellipsis and does not push the buttons.
-			txt(c, s.sub, 11).TextColor(t.muted).SingleLine()
+				})
+			}
 		})
 		// Round buttons without frames sit close, as in a toolbar.
 		ui.Row(c).Gap(1).Shrink(0).Children(func() { p.headerButtons(c, f, s) })
@@ -274,9 +272,9 @@ func (p *Panel) headerButtons(c *ui.Context, f *frame, s *mainState) {
 // engineSwitch is the engine's name and version as a button, like the model
 // button: it opens the list of engines under the header. title draws the
 // name and version.
-func (p *Panel) engineSwitch(c *ui.Context, f *frame, hdr ui.Element, title func() ui.Element, label string) {
+func (p *Panel) engineSwitch(c *ui.Context, f *frame, hdr ui.Element, title func() ui.Element, label string) ui.Element {
 	t := f.pal
-	b := ui.ButtonBase(c).Key("engine-switch").Shrink(1).MinWidth(0).Gap(3).AlignItems(ui.Center).
+	b := ui.ButtonBase(c).Key("engine-switch").Height(28).Shrink(1).MinWidth(0).Gap(3).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).TextColor(t.text).Role(ui.RolePopUpButton).Label(label).Expanded(p.enginesOpen)
 	b.OnClick(func() {
 		p.enginesOpen = !p.enginesOpen
@@ -303,6 +301,7 @@ func (p *Panel) engineSwitch(c *ui.Context, f *frame, hdr ui.Element, title func
 			}
 		})
 	})
+	return b
 }
 
 // versionSize is the point size of the version in the header; the name is 14.

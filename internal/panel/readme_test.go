@@ -9,7 +9,6 @@ import (
 	"github.com/kotuke/syntha/internal/core"
 	"github.com/kotuke/syntha/internal/engine"
 	"github.com/kotuke/syntha/internal/engines/llamacpp"
-	"github.com/kotuke/syntha/internal/format"
 	"github.com/kotuke/syntha/internal/hf"
 	"github.com/kotuke/syntha/locales"
 )
@@ -182,8 +181,7 @@ func readmeBoards() []board {
 				b.show(view(core.PhaseGenerating), 2*time.Hour+14*time.Minute)
 			},
 			check: func(b *bench) {
-				b.want(b.m.PillGenerating(), b.m.SpeedTitle(), b.m.Memory(), b.m.ActStop(),
-					b.m.SubGenerating(format.ShortDuration(lang, 2*time.Hour+14*time.Minute)))
+				b.want(b.m.PillGenerating(), b.m.SpeedTitle(), b.m.Memory(), b.m.ActStop())
 				if i < 4 && !slices.Contains(b.tt.Texts(), b.m.AgentsTitle()) {
 					b.t.Error("no agents under Splash")
 				}

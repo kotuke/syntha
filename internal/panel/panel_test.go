@@ -372,7 +372,7 @@ func boards() []board {
 	return []board{
 		{name: "stopped", build: func(b *bench) { b.show(withPhase(core.PhaseStopped), 0) },
 			check: func(b *bench) {
-				b.want("Splash 1.4.0", "Server not running", "Stopped", "OrcaCyber-Nano-1.0", "orcarouter · Mix-15.7G",
+				b.want("Splash 1.4.0", "Stopped", "OrcaCyber-Nano-1.0", "orcarouter · Mix-15.7G",
 					"127.0.0.1:8000", "Start", "Launch agent")
 				b.none("Memory", "Generation speed")
 				b.click("Start")
@@ -403,8 +403,8 @@ func boards() []board {
 		}},
 		{name: "loading", build: func(b *bench) { b.show(withPhase(core.PhaseLoading), 6*time.Second) },
 			check: func(b *bench) {
-				b.want("Loading · 6 s", en.LoadingModel(), "Cancel")
-				b.none(en.LoadingText())
+				b.want("Loading · 6 s", "Cancel")
+				b.none(en.LoadingText(), en.LoadingModel())
 				b.click("Cancel")
 				b.called("Stop")
 			}},
@@ -418,7 +418,7 @@ func boards() []board {
 		}},
 		{name: "ready", build: func(b *bench) { b.show(withPhase(core.PhaseReady), 2*time.Hour+14*time.Minute) },
 			check: func(b *bench) {
-				b.want("Ready", "Running for 2 h 14 min", "Unloads after 7 minutes idle", "Memory", "17.2 GB", "of 38 GB",
+				b.want("Ready", "Unloads after 7 minutes idle", "Memory", "17.2 GB", "of 38 GB",
 					"Conversations on disk", "6.1 of 32 GB", "Generation speed", "38 tok/s", "on average",
 					"First token", "0.8 s", "Prefill", "1,240 tok/s", "Unload", "Stop")
 				b.none("Almost full")
@@ -457,7 +457,7 @@ func boards() []board {
 		}, check: func(b *bench) { b.none("Almost full") }},
 		{name: "generating", build: func(b *bench) { b.show(withPhase(core.PhaseGenerating), 2*time.Hour+14*time.Minute) },
 			check: func(b *bench) {
-				b.want("Generating", "Running for 2 h 14 min", "21.4 GB", "6.4 of 32 GB", "2 queued", "Stop")
+				b.want("Generating", "21.4 GB", "6.4 of 32 GB", "2 queued", "Stop")
 				b.none("Unload", "Load", "Unloads after 7 minutes idle")
 				// Hover and the arrows show a bar's speed beside the average:
 				// the text shows once more than the bars' own labels.
@@ -493,7 +493,7 @@ func boards() []board {
 			}},
 		{name: "released", build: func(b *bench) { b.show(withPhase(core.PhaseReleased), 3*time.Hour+2*time.Minute) },
 			check: func(b *bench) {
-				b.want("Unloaded", "Running for 3 h 2 min", "0.9 GB", "Load", "Loads on first request",
+				b.want("Unloaded", "0.9 GB", "Load", "Loads on first request",
 					"Last request 3 hours 2 minutes ago")
 				b.click("Load")
 				b.called("Restore")
@@ -502,7 +502,7 @@ func boards() []board {
 			check: func(b *bench) {
 				// The weights are coming back: loading, not ready; the memory
 				// card stays and Load is off.
-				b.want("Loading", "Running for 3 h 2 min", "Memory", "9.8 GB", "Load", "Stop")
+				b.want("Loading", "Memory", "9.8 GB", "Load", "Stop")
 				b.none("Ready", "Unloaded", "Unload", en.LoadingText())
 				if err := b.tt.Click("Load"); err == nil {
 					b.notCalled("Restore")
@@ -593,7 +593,7 @@ func boards() []board {
 		{name: "error-port", build: func(b *bench) {
 			b.show(failed(engine.FailPortBusy, 1, "error: cannot bind 127.0.0.1:8000: [Errno 48] Address already in use"), 3*time.Minute)
 		}, check: func(b *bench) {
-			b.want("Error", "Stopped 3 min ago", "Port 8000 is in use by another app",
+			b.want("Error", "Port 8000 is in use by another app",
 				"error: cannot bind 127.0.0.1:8000: [Errno 48] Address already in use", "Change port", "Start on 8001")
 			b.click("Start on 8001")
 			b.called("StartOn 8001")
@@ -661,7 +661,7 @@ func boards() []board {
 			v.Port, v.Address = 8080, "127.0.0.1:8080"
 			b.show(v, 2*time.Hour+14*time.Minute)
 		}, check: func(b *bench) {
-			b.want("Running", "Another app · 2 h 14 min", en.ExtNote(), "127.0.0.1:8080", "End process")
+			b.want("Running", en.ExtNote(), "127.0.0.1:8080", "End process")
 			b.none("Unloads after 7 minutes idle")
 			b.click("End process")
 			b.want(en.KillTitle("Splash"), en.KillNote())
@@ -670,7 +670,7 @@ func boards() []board {
 		}},
 		{name: "unresponsive", build: func(b *bench) { b.show(withPhase(core.PhaseUnresponsive), 33*time.Second) },
 			check: func(b *bench) {
-				b.want("Not responding", "No response for 45 s",
+				b.want("Not responding",
 					"The server has not responded for 45 seconds and the queue is stuck. It may be hung", "Force quit")
 				b.none("Stop", "Start")
 				b.click("Force quit")
@@ -678,7 +678,7 @@ func boards() []board {
 			}},
 		{name: "stopping", build: func(b *bench) { b.show(withPhase(core.PhaseStopping), time.Second) },
 			check: func(b *bench) {
-				b.want("Freeing memory", "Stopping")
+				b.want("Stopping")
 				b.none("Force quit")
 			}},
 		{name: "stopping-long", build: func(b *bench) {
@@ -723,7 +723,7 @@ func boards() []board {
 			v.Update, v.Latest = core.UpdateUpdating, "1.4.1"
 			b.show(v, time.Minute)
 		}, check: func(b *bench) {
-			b.want("Updating", "Updating Splash to 1.4.1", en.UpdText(), "brew upgrade incoai/tap/splash")
+			b.want("Updating", en.UpdText(), "brew upgrade incoai/tap/splash")
 			b.none("Start", "Launch agent")
 			b.click("Quit")
 			b.want("Splash is still updating", "Quit when the update finishes?")
@@ -764,7 +764,7 @@ func boards() []board {
 			v := bare(core.View{Phase: core.PhaseNotInstalled, Latest: "1.4.1", Agents: splash.New().Info().Agents})
 			b.show(v, 0)
 		}, check: func(b *bench) {
-			b.want("Splash is not installed", "Install Splash to run models",
+			b.want("Splash is not installed",
 				"Splash is installed with Homebrew. It takes about a minute and needs about 270 MB of disk space",
 				"brew install incoai/tap/splash", "Install", en.InstNote())
 			b.none("Launch agent", "Open chat")
@@ -783,13 +783,13 @@ func boards() []board {
 		{name: "installing", build: func(b *bench) {
 			b.show(bare(core.View{Phase: core.PhaseInstalling, Latest: "1.4.1"}), 20*time.Second)
 		}, check: func(b *bench) {
-			b.want("Installing Splash 1.4.1", "Homebrew is downloading and installing Splash", "brew install incoai/tap/splash")
+			b.want("Homebrew is downloading and installing Splash", "brew install incoai/tap/splash")
 		}},
 		{name: "install-failed", build: func(b *bench) {
 			b.show(bare(core.View{Phase: core.PhaseInstallFailed,
 				UpdateError: `Error: Failed to download resource "splash" (Could not resolve host: github.com)`}), 0)
 		}, check: func(b *bench) {
-			b.want("Could not install Splash", "Install Splash to run models", "Retry", "Log")
+			b.want("Could not install Splash", "Retry", "Log")
 			b.click("Retry")
 			b.click("Log")
 			b.called("Install", "OpenLog")
@@ -996,7 +996,6 @@ func langBoards() []board {
 			check: func(b *bench) {
 				m := b.m
 				b.want(m.PillGenerating(), m.SpeedTitle(), m.Memory(), m.AgentsTitle(), m.ActStop(),
-					m.SubGenerating(format.ShortDuration(lang, 2*time.Hour+14*time.Minute)),
 					format.TokPerSec(lang, 38), format.GB(lang, 21_400_000_000))
 			}})
 		out = append(out, board{name: "settings-" + lang, lang: lang,
@@ -1326,27 +1325,27 @@ func TestSlide(t *testing.T) {
 		b.show(withPhase(core.PhaseStopped), time.Hour)
 		mainH := b.p.height
 		// Find gives the boxes as the window shows them, clipped to it.
-		speed, _ := b.tt.Find(m.SubStopped())
+		title, _ := b.tt.Find(headerTitle)
 		b.slide(m.Settings(), 40*time.Millisecond)
-		half, _ := b.tt.Find(m.SubStopped())
+		half, _ := b.tt.Find(headerTitle)
 		access, ok := b.tt.Find(m.MenuBar())
 		if !ok || access.W == 0 || half.W == 0 || !b.tt.FramePending() {
 			t.Fatalf("%s: not both halfway: main %+v, settings %+v, pending %v", lang, half, access, b.tt.FramePending())
 		}
-		out := half.X < speed.X || half.W < speed.W && half.X == 1
+		out := half.X < title.X || half.W < title.W && half.X == 1
 		in := access.X > 11
 		if lang == "ar" {
-			out = half.X > speed.X
+			out = half.X > title.X
 			in = access.X+access.W < Width-11
 		}
 		if !out || !in {
-			t.Errorf("%s: halfway the main screen is at %+v (was %+v), Settings at %+v", lang, half, speed, access)
+			t.Errorf("%s: halfway the main screen is at %+v (was %+v), Settings at %+v", lang, half, title, access)
 		}
 		b.tt.Frame()
 		halfH := b.p.height
 		b.settle()
 		settingsH := b.p.height
-		b.none(m.SubStopped())
+		b.none(headerTitle)
 		if halfH <= mainH || halfH >= settingsH || settingsH <= mainH || b.tt.FramePending() {
 			t.Errorf("%s: heights: main %d, halfway %d, settings %d; pending %v", lang, mainH, halfH, settingsH, b.tt.FramePending())
 		}
@@ -1355,7 +1354,7 @@ func TestSlide(t *testing.T) {
 		}
 		// And back: the window shrinks while the screens slide.
 		b.slide(m.Back(), 100*time.Millisecond)
-		b.want(m.SubStopped(), m.MenuBar())
+		b.want(headerTitle, m.MenuBar())
 		b.tt.Frame()
 		if b.p.height <= mainH || b.p.height >= settingsH {
 			t.Errorf("%s: sliding back: height %d, want between %d and %d", lang, b.p.height, mainH, settingsH)

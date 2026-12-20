@@ -186,6 +186,7 @@ func reviewBoards() []board {
 func TestClockRunsWithoutViews(t *testing.T) {
 	b := newBench(t, "en")
 	b.show(failed(engine.FailExit, 1, ""), 30*time.Second)
+	b.hoverEngine()
 	b.want("Stopped 30 s ago")
 	b.clock = b.clock.Add(31 * time.Second)
 	b.tt.Advance(31 * time.Second)
@@ -193,6 +194,7 @@ func TestClockRunsWithoutViews(t *testing.T) {
 
 	b = newBench(t, "en")
 	b.show(withPhase(core.PhaseExternal), 59*time.Minute+30*time.Second)
+	b.hoverEngine()
 	b.clock = b.clock.Add(time.Minute)
 	b.tt.Advance(time.Minute)
 	b.want(b.m.SubExternalShort("1 h"))

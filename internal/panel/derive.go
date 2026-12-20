@@ -232,8 +232,7 @@ func joinLeft(text, left string) string {
 func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 	v, t, m := p.view, f.pal, f.m
 	dur := func(d time.Duration) string { return format.Duration(f.loc, d) }
-	// The subtitle is one line beside five buttons: its durations are short
-	// ("2 h 14 min"); the notes in the cards have room for the words.
+	// Keep times in the engine tooltip short ("2 h 14 min").
 	short := func(d time.Duration) string { return format.ShortDuration(f.loc, d) }
 	since := func(at time.Time) string {
 		if at.IsZero() {
