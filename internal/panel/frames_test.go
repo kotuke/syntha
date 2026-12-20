@@ -46,7 +46,7 @@ func TestAnimationsOnlyPaint(t *testing.T) {
 	}
 }
 
-// BenchmarkGeneratingSecond: the pill pulses and the live bar grows.
+// BenchmarkGeneratingSecond: the status icon pulses and the live bar grows.
 func BenchmarkGeneratingSecond(b *testing.B) { frameBench(b, withPhase(core.PhaseGenerating)) }
 
 // BenchmarkLoadingSecond: the button fills and the spinner turns.

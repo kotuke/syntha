@@ -372,9 +372,9 @@ func boards() []board {
 	return []board{
 		{name: "stopped", build: func(b *bench) { b.show(withPhase(core.PhaseStopped), 0) },
 			check: func(b *bench) {
-				b.want("Splash 1.4.0", "Stopped", "OrcaCyber-Nano-1.0", "orcarouter · Mix-15.7G",
+				b.want("Splash 1.4.0", "OrcaCyber-Nano-1.0", "orcarouter · Mix-15.7G",
 					"127.0.0.1:8000", "Start", "Launch agent")
-				b.none("Memory", "Generation speed")
+				b.none("Stopped", "Memory", "Generation speed")
 				b.click("Start")
 				b.click("Claude")
 				b.click("Copy address 127.0.0.1:8000")

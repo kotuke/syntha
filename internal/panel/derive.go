@@ -52,48 +52,47 @@ const (
 type mainState struct {
 	phase core.Phase
 
-	pill, sub             string
-	pillText, pillBg, dot ui.Color
-	pillIcon              string
-	pillAnim              anim
-	pillFlip              bool // mirrored in RTL
-	statusOnly            bool // install states: the status is read, not shown
-	served                bool
-	isInstall             bool
-	isNotInstalled        bool
-	isNoInstaller         bool
-	isInstalling          bool
-	isInstallFailed       bool
-	isLoading, isError    bool // isLoading is the model load after any download
-	isExternal, isHang    bool
-	updAvail, isUpdating  bool
-	updFailed             bool
-	warnOn                bool
-	warnText              string
-	isProgress            bool // a separate bar for a download, install or update
-	progressText, cmd     string
-	progressLeft          string // the time left of a download, "~6 min" (progressText)
-	showHead, showPill    bool
-	hasModel, showChat    bool
-	chatOff               bool
-	hasControls           bool
-	showAgents            bool
-	modelCanOpen          bool
-	modelTitle            string
-	canRelease, canLoad   bool
-	restoring             bool // weights are coming back: Load shows, off
-	idle                  string
-	agentsOff             bool
-	agentTitle            string
-	main                  mainKind
-	showMain              bool
-	act                   string
-	actBg, actText        ui.Color
-	quit                  dialog
-	err                   errKind
-	addrLock              bool
-	suggest               bool // no models: the suggestions replace the model button
-	downloading           bool
+	status, sub          string
+	statusIcon           string // shown inside the server action, never beside the model
+	statusColor          ui.Color
+	statusAnim           anim
+	statusFlip           bool // mirrored in RTL
+	served               bool
+	isInstall            bool
+	isNotInstalled       bool
+	isNoInstaller        bool
+	isInstalling         bool
+	isInstallFailed      bool
+	isLoading, isError   bool // isLoading is the model load after any download
+	isExternal, isHang   bool
+	updAvail, isUpdating bool
+	updFailed            bool
+	warnOn               bool
+	warnText             string
+	isProgress           bool // a separate bar for a download, install or update
+	progressText, cmd    string
+	progressLeft         string // the time left of a download, "~6 min" (progressText)
+	showHead             bool
+	hasModel, showChat   bool
+	chatOff              bool
+	hasControls          bool
+	showAgents           bool
+	modelCanOpen         bool
+	modelTitle           string
+	canRelease, canLoad  bool
+	restoring            bool // weights are coming back: Load shows, off
+	idle                 string
+	agentsOff            bool
+	agentTitle           string
+	main                 mainKind
+	showMain             bool
+	act                  string
+	actBg, actText       ui.Color
+	quit                 dialog
+	err                  errKind
+	addrLock             bool
+	suggest              bool // no models: the suggestions replace the model button
+	downloading          bool
 }
 
 // modelCanOpen reports whether the model list opens: only where the model
@@ -246,19 +245,18 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 	s := mainState{phase: v.Phase, err: failKind(v.Failure.Kind)}
 	switch v.Phase {
 	case core.PhaseStopped:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillStopped(), t.muted, t.idleBg, t.muted, "square"
 		s.sub = m.SubStopped()
 		s.main, s.act = mainStart, m.ActStart()
 		start(&s)
 	case core.PhaseLoading:
 		if v.Downloading {
-			s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillDownloading(), t.warnText, t.warnBg, t.warnBar, "loader-2", animSpin
+			s.status, s.statusIcon, s.statusColor, s.statusAnim = m.PillDownloading(), "loader-2", t.warnBar, animSpin
 			s.sub = m.SubLoading(since(p.phaseAt))
 		} else {
 			s.isLoading = true
 			s.sub = m.LoadingModel()
 			elapsed := max(0, f.now.Sub(p.loadAt))
-			s.pill = joinLeft(m.PillLoading(), m.DurShortSeconds(int(elapsed/time.Second)))
+			s.status = joinLeft(m.PillLoading(), m.DurShortSeconds(int(elapsed/time.Second)))
 			if !p.measured && p.sweepAt.IsZero() {
 				p.sweepAt = c.Now().Add(-elapsed)
 			}
@@ -266,7 +264,7 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 		s.main, s.act = mainStop, m.ActCancel()
 		neutral(&s)
 	case core.PhaseReady:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillReady(), t.okText, t.okBg, t.okBar, "circle-check"
+		s.status, s.statusIcon, s.statusColor = m.PillReady(), "circle-check", t.okBar
 		s.sub = m.SubReady(since(p.servedAt))
 		s.main, s.act, s.served, s.canRelease = mainStop, m.ActStop(), true, v.Caps.Release
 		if left := v.IdleLeft - f.now.Sub(p.viewAt); v.IdleLeft > 0 && left > 0 {
@@ -277,25 +275,25 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 		}
 		neutral(&s)
 	case core.PhaseGenerating:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillGenerating(), t.okText, t.okBg, t.okBar, "message-dots", animPulse
-		s.pillFlip = true
+		s.status, s.statusIcon, s.statusColor, s.statusAnim = m.PillGenerating(), "message-dots", t.okBar, animPulse
+		s.statusFlip = true
 		s.sub = m.SubGenerating(since(p.servedAt))
 		s.main, s.act, s.served = mainStop, m.ActStop(), true
 		neutral(&s)
 	case core.PhaseReleased:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillReleased(), t.soft, t.idleBg, t.muted, "zzz"
+		s.status, s.statusIcon, s.statusColor = m.PillReleased(), "zzz", t.muted
 		s.sub = m.SubReleased(since(p.servedAt))
 		s.main, s.act, s.served, s.canLoad = mainStop, m.ActStop(), true, true
 		neutral(&s)
 	case core.PhaseRestoring:
 		// The weights are coming back: the server is not ready yet. The
-		// memory card stays, with Load off, while the pill loads.
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillLoading(), t.warnText, t.warnBg, t.warnBar, "loader-2", animSpin
+		// memory card stays, with Load off, until the restore finishes.
+		s.status, s.statusIcon, s.statusColor, s.statusAnim = m.PillLoading(), "loader-2", t.warnBar, animSpin
 		s.sub = m.SubReady(since(p.servedAt))
 		s.main, s.act, s.served, s.restoring = mainStop, m.ActStop(), true, true
 		neutral(&s)
 	case core.PhaseError:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillError(), t.err, t.errBg, t.errBar, "alert-circle"
+		s.status = m.PillError()
 		s.sub = m.SubError(since(p.phaseAt))
 		s.isError, s.agentsOff = true, true
 		if s.err == errPort && v.FreePort > 0 {
@@ -306,14 +304,12 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 			neutral(&s)
 		}
 	case core.PhaseExternal:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillExternal(), t.okText, t.okBg, t.okBar, "external-link"
+		s.status, s.statusIcon, s.statusColor = m.PillExternal(), "external-link", t.okBar
 		if v.Snapshot.Released {
 			// Asleep: the weights are out of memory, as our own Unloaded.
-			s.pill, s.pillText, s.pillBg, s.dot = m.PillReleased(), t.soft, t.idleBg, t.muted
+			s.status, s.statusColor = m.PillReleased(), t.muted
 		}
-		s.pillFlip = true
-		// The short form leaves room for the uptime beside the buttons in
-		// every language.
+		s.statusFlip = true
 		s.sub = m.SubExternalShort(since(p.phaseAt))
 		s.main, s.act, s.served, s.isExternal = mainKill, m.ActKill(), true, true
 		// The mockup offers Unload on a foreign server too (A20), and the
@@ -321,34 +317,32 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 		s.canRelease, s.canLoad = !v.Snapshot.Released && v.Caps.Release, v.Snapshot.Released
 		neutral(&s)
 	case core.PhaseUnresponsive:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillUnresponsive(), t.warnText, t.warnBg, t.warnBar, "alert-triangle"
+		s.status = m.PillUnresponsive()
 		s.sub = m.SubUnresponsive(short(f.now.Sub(p.phaseAt) + hangAfter))
 		s.isHang, s.agentsOff = true, true
 	case core.PhaseStopping:
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon = m.PillStopping(), t.soft, t.idleBg, t.muted, "clock"
 		s.sub = m.SubStopping()
 		s.main, s.act, s.actBg, s.actText = mainStopping, m.ActStopping(), t.chip, t.muted
 		s.agentsOff = true
 	case core.PhaseNotInstalled:
-		s.pill, s.pillIcon = m.PillNotInstalled(), "download"
+		s.status = m.PillNotInstalled()
 		s.sub = m.SubNotInstalled(v.Engine)
 		s.isInstall, s.isNotInstalled = true, true
 	case core.PhaseNoInstaller:
-		s.pill, s.pillIcon = m.PillNoBrew(), "package"
+		s.status = m.PillNoBrew()
 		s.sub = m.SubNoBrew(v.Engine)
 		s.isInstall, s.isNoInstaller = true, true
 	case core.PhaseInstalling:
-		s.pill, s.pillIcon = m.PillInstalling(), "loader-2"
+		s.status = m.PillInstalling()
 		s.sub = strings.TrimSpace(m.SubInstalling(v.Engine, v.Latest))
 		s.isInstall, s.isInstalling = true, true
 	case core.PhaseInstallFailed:
-		s.pill, s.pillIcon = m.PillInstallFailed(), "alert-circle"
+		s.status = m.PillInstallFailed()
 		s.sub = m.SubNotInstalled(v.Engine)
 		s.isInstall, s.isInstallFailed = true, true
 	}
 	if s.isInstall {
 		s.agentsOff = true
-		s.statusOnly = true
 	}
 
 	// The update runs over any server state, except during an install.
@@ -360,8 +354,7 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 	s.isUpdating = upd == core.UpdateUpdating
 	s.updFailed = upd == core.UpdateFailed
 	if s.isUpdating {
-		s.pill, s.pillText, s.pillBg, s.dot, s.pillIcon, s.pillAnim = m.PillUpdating(), t.warnText, t.warnBg, t.warnBar, "loader-2", animSpin
-		s.pillFlip = false
+		s.status, s.statusIcon = m.PillUpdating(), ""
 		s.sub = strings.TrimSpace(m.SubUpdating(v.Engine, v.Latest))
 		s.isLoading, s.isError, s.isExternal, s.isHang = false, false, false, false
 		s.canRelease, s.canLoad, s.served, s.idle = false, false, false, ""
@@ -390,7 +383,6 @@ func (p *Panel) derive(c *ui.Context, f *frame) mainState {
 	s.isProgress = s.downloading || s.isUpdating || s.isInstalling
 
 	s.showHead = !(s.isInstalling || s.isInstallFailed)
-	s.showPill = !s.isInstall && !s.isLoading
 	s.suggest = !s.isInstall && !s.isUpdating && p.suggesting()
 	s.hasModel = !s.isInstall && !s.suggest
 	s.showChat = !s.isInstall && v.Caps.Chat

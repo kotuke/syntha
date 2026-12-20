@@ -18,6 +18,46 @@ func (b *bench) hoverEngine() {
 	b.tt.Advance(time.Second)
 }
 
+func TestServerStatusInAction(t *testing.T) {
+	for _, lang := range languages[1:] {
+		t.Run(lang, func(t *testing.T) {
+			b := newBench(t, lang)
+			m := b.m
+			b.show(quickView(core.PhaseStopped), 0)
+			b.want(m.ActStart())
+			b.none(m.PillStopped())
+			for _, tc := range []struct {
+				phase          core.Phase
+				status, action string
+			}{
+				{core.PhaseReady, m.PillReady(), m.ActStop()},
+				{core.PhaseGenerating, m.PillGenerating(), m.ActStop()},
+				{core.PhaseReleased, m.PillReleased(), m.ActStop()},
+				{core.PhaseRestoring, m.PillLoading(), m.ActStop()},
+				{core.PhaseLoading, m.PillDownloading(), m.ActCancel()},
+				{core.PhaseExternal, m.PillExternal(), m.ActKill()},
+			} {
+				v := quickView(tc.phase)
+				v.Downloading = tc.phase == core.PhaseLoading
+				b.show(v, time.Minute)
+				status, found := b.tt.Find(tc.status)
+				action, ok := b.tt.Find(tc.action)
+				if !found || !ok || status.Y+status.H/2 != action.Y+action.H/2 || status.Y < 120 {
+					t.Fatalf("phase %v: status %+v and action %+v must share the button", tc.phase, status, action)
+				}
+				b.rec.calls = nil
+				b.click(tc.status)
+				if tc.phase == core.PhaseExternal {
+					b.want(m.KillTitle(v.Engine))
+					b.notCalled("KillExternal")
+				} else {
+					b.called("Stop")
+				}
+			}
+		})
+	}
+}
+
 // The engine and buttons stay in one row. Long status details, including
 // a foreign server's uptime, remain available on hover in every locale.
 func TestCompactHeader(t *testing.T) {
