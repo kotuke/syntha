@@ -126,7 +126,7 @@ ok)
   head -c 2000 /dev/zero > "$FAKE_HUB/models--a--b/blobs/abc"
   sleep 1.2
   mkdir -p "$(dirname "$FAKE_LINK")" "$MODELS/.resolved/x"
-  echo '{"model":"'"$MODEL"'","files":{"target/m.gguf":{"bytes":2000,"path":"'"$FAKE_HUB/models--a--b/blobs/abc"'"}}}' > "$MODELS/.resolved/x/model.json"
+  echo '{"model":"'"$MODEL"'","files":{"target/m.gguf":{"bytes":2000,"path":"'"$FAKE_HUB/models--a--b/blobs/abc"'"}},"sources":{"draft":{"repo":"'"$FAKE_DRAFT"'"}}}' > "$MODELS/.resolved/x/model.json"
   ln -s "$MODELS/.resolved/x" "$FAKE_LINK"
   exit 0 ;;
 novision)
@@ -203,6 +203,37 @@ func TestDownloadInstalls(t *testing.T) {
 	models, _ := e.Models(context.Background())
 	if len(models) != 1 || models[0].ID != "a/b:Q4" || models[0].Features.Vision {
 		t.Errorf("models after download: %+v", models)
+	}
+}
+
+// A download for a model whose family's default draft is unavailable can
+// name another draft repository: the installer gets --draft-model and
+// publishes the model at the same hashed selection Splash uses.
+func TestDownloadWithDraftModel(t *testing.T) {
+	e, args := newDownloadSplash(t)
+	t.Setenv("FAKE_MODE", "ok")
+	t.Setenv("FAKE_DRAFT", museRepo)
+	t.Setenv("FAKE_LINK", draftLink(e.modelsDir, museID, museRepo))
+	id, err := e.Download(context.Background(), engine.DownloadRequest{Model: museID, DraftModel: " " + museRepo + " "}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id != museID {
+		t.Fatalf("id %q", id)
+	}
+	got, _ := os.ReadFile(args)
+	want := "-u " + filepath.Join(e.libexecDir, "install", "models.py") + " --models " + e.modelsDir +
+		" --model " + museID + " --draft-model " + museRepo + " prepare\n"
+	if string(got) != want {
+		t.Errorf("args\n got %q\nwant %q", got, want)
+	}
+	models, err := e.Models(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(models) != 1 || models[0].ID != museID || len(models[0].Features.Drafts) != 1 ||
+		models[0].Features.Drafts[0].Name != museRepo {
+		t.Fatalf("models after download: %+v", models)
 	}
 }
 

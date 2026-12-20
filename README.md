@@ -53,7 +53,9 @@ and [oMLX](https://github.com/jundot/omlx) is planned.
   time to first token and a chart of the last 20 requests in the panel.
 - **Models from Hugging Face.** Search as you type, see each variant's size
   and whether it fits in memory, download beside a running server, delete
-  with the space it frees.
+  with the space it frees. Splash models include Muse Glimmer 1.5 and models
+  whose vision input and DFlash2 draft were installed with custom source
+  options.
 - **Coding agents.** Claude Code, Codex, OpenCode or Pi in Terminal, Ghostty
   or Rex, already pointed at the local server of any engine.
 - **Private by default.** The server listens on this Mac only; network access
@@ -247,6 +249,14 @@ Look for `accepted` and `source=Notarized Developer ID`.
   notarization ticket, and Syntha offers its updates instead. A copy that
   cannot replace itself (in a folder you cannot write to, or opened from the
   disk image) directs you to GitHub for the latest version.
+- **Draft model (Splash).** Splash always runs a DFlash2 draft. Settings →
+  Model → Draft model replaces the family's default draft with another
+  repository, passed as `splash serve --draft-model`; the list offers the
+  DFlash2 drafts in the local Hugging Face cache. A model installed with
+  `splash serve --model … --draft-model …` appears in the model list and
+  starts with its recorded draft; keep **Default** to use it. Choosing
+  another draft installs a separate selection: the first install is made by
+  Splash with the same flag (online, then Syntha can start it offline).
 - **LoRA adapters (Splash).** In Settings → Model, choose **LoRA** to load
   a PEFT adapter from the local Hugging Face cache. Select an adapter trained
   for the base model. Splash checks compatibility at startup. Syntha remembers

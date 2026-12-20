@@ -3801,6 +3801,54 @@ func (msgs Messages) LoraMissing() string {
 	return Catalog.Format(msgs.locale, "loraMissing", nil)
 }
 
+// DraftModelLabel says "Draft model"
+// in the language the app shows.
+//
+// Model settings: select of the draft model repository passed to the engine
+// as --draft-model.
+func DraftModelLabel() string { return In(i18n.Locale()).DraftModelLabel() }
+
+// DraftModelLabel says "Draft model"
+// in the language of msgs.
+//
+// Model settings: select of the draft model repository passed to the engine
+// as --draft-model.
+func (msgs Messages) DraftModelLabel() string {
+	return Catalog.Format(msgs.locale, "draftModelLabel", nil)
+}
+
+// DraftDefault says "Default"
+// in the language the app shows.
+//
+// Draft model select: use the engine's default draft, or the draft recorded
+// by an installation made with --draft-model.
+func DraftDefault() string { return In(i18n.Locale()).DraftDefault() }
+
+// DraftDefault says "Default"
+// in the language of msgs.
+//
+// Draft model select: use the engine's default draft, or the draft recorded
+// by an installation made with --draft-model.
+func (msgs Messages) DraftDefault() string {
+	return Catalog.Format(msgs.locale, "draftDefault", nil)
+}
+
+// DraftMissing says "Draft missing"
+// in the language the app shows.
+//
+// Model settings: the selected draft model is not among the drafts in the
+// local cache.
+func DraftMissing() string { return In(i18n.Locale()).DraftMissing() }
+
+// DraftMissing says "Draft missing"
+// in the language of msgs.
+//
+// Model settings: the selected draft model is not among the drafts in the
+// local cache.
+func (msgs Messages) DraftMissing() string {
+	return Catalog.Format(msgs.locale, "draftMissing", nil)
+}
+
 // DraftOff says "Off"
 // in the language the app shows.
 //

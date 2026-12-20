@@ -1466,13 +1466,13 @@ func TestModelOptionsPendingRestart(t *testing.T) {
 	if h.s.PendingRestart() {
 		t.Error("another model's options need a restart")
 	}
-	st.Options = map[ModelKey]engine.ModelOptions{{"fake", st.Model}: {Draft: "mtp"}}
+	st.Options = map[ModelKey]engine.ModelOptions{{"fake", st.Model}: {Draft: "mtp", DraftModel: "ml-resources/Muse-Glimmer-1.5-30B-assistant"}}
 	h.s.Apply(st)
 	h.wait("pending restart", func(v View) bool { return v.PendingRestart })
 	h.s.mu.Lock()
 	cfg := h.s.resolvedLocked()
 	h.s.mu.Unlock()
-	if cfg.Draft != "mtp" || cfg.NoVision {
+	if cfg.Draft != "mtp" || cfg.NoVision || cfg.DraftModel != "ml-resources/Muse-Glimmer-1.5-30B-assistant" {
 		t.Errorf("config %+v", cfg)
 	}
 }

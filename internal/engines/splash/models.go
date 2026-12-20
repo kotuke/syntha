@@ -44,9 +44,10 @@ var (
 func (s *Splash) Models(ctx context.Context) ([]engine.Model, error) {
 	models, err := listModels(ctx, s.modelsDir, s.contextLimits(ctx))
 	if len(models) > 0 {
-		adapters := s.adapters()
+		adapters, drafts := s.adapters(), s.draftSources()
 		for i := range models {
 			models[i].Features.Adapters = adapters
+			models[i].Features.DraftSources = drafts
 		}
 	}
 	return models, err
@@ -91,9 +92,12 @@ func listModels(ctx context.Context, root string, limits map[string]int) ([]engi
 			}
 		}
 	}
-	// Text-only installations (--language-only) live under .selections,
-	// named by a hash of the selection (selectionLink); one whose plain
-	// link is listed already is the same model.
+	// Text-only installations (--language-only) and installations with an
+	// overridden draft (--draft-model) live under .selections, named by a
+	// hash of the selection (selectionLink); one whose plain link is listed
+	// already is the same model. Other kinds of hashed selection (pinned
+	// revisions, draft revisions, local files) are not listed: serving the
+	// model ID alone would run different sources.
 	listed := map[string]bool{}
 	for _, m := range out {
 		listed[m.ID] = true
@@ -105,8 +109,13 @@ func listModels(ctx context.Context, root string, limits map[string]int) ([]engi
 		}
 		dir := filepath.Join(root, ".selections", e.Name())
 		a, ok := readAssembly(dir)
-		if !ok || listed[a.model] || filepath.Base(textOnlyLink(root, a.model)) != e.Name() {
-			continue // another kind of selection (revision, draft, local files)
+		if !ok || listed[a.model] {
+			continue
+		}
+		textOnly := filepath.Base(textOnlyLink(root, a.model)) == e.Name()
+		overridden := a.drafts != "" && filepath.Base(draftLink(root, a.model, a.drafts)) == e.Name()
+		if !textOnly && !overridden {
+			continue // another kind of selection (revision, draft revision, local files)
 		}
 		if strings.Contains(strings.ToLower(a.model), "dflash") {
 			continue
@@ -266,19 +275,64 @@ func pleTable(parts []string) int64 {
 	return n
 }
 
-// textOnlyLink is the selection link of id served text only ("splash
-// serve --model id --language-only"): .selections/<SHA-256 of the compact
-// JSON ["id",null,true,null]> under root (install/models.py selection_link
-// and _hashed_link: [model, revision, language_only, draft_model]). Checked
-// against "install/models.py --model … --language-only link" on 2026-10-27.
-func textOnlyLink(root, id string) string {
-	data, _ := json.Marshal([]any{id, nil, true, nil})
+// hashedLink is Splash's hashed selection link: .selections/<SHA-256 of the
+// compact JSON [model, revision, language_only, draft_model]> under root
+// (install/models.py selection_link and _hashed_link). draft is "" for none;
+// no draft_revision is named, so the array keeps Splash's four elements.
+func hashedLink(root, id string, languageOnly bool, draft string) string {
+	var selected any
+	if draft != "" {
+		selected = draft
+	}
+	data, _ := json.Marshal([]any{id, nil, languageOnly, selected})
 	sum := sha256.Sum256(data)
 	return filepath.Join(root, ".selections", hex.EncodeToString(sum[:]))
 }
 
+// textOnlyLink is the selection link of id served text only ("splash
+// serve --model id --language-only"). Checked against "install/models.py
+// --model … --language-only link" on 2026-10-27.
+func textOnlyLink(root, id string) string { return hashedLink(root, id, true, "") }
+
+// draftLink is the selection link of id installed with a draft override
+// ("splash serve --model id --draft-model repo").
+func draftLink(root, id, draft string) string { return hashedLink(root, id, false, draft) }
+
+// selectionLink is where Splash publishes id with these source options:
+// the plain link without them, else the hashed one.
+func selectionLink(root, id string, languageOnly bool, draft string) string {
+	if !languageOnly && draft == "" {
+		return plainLink(root, id)
+	}
+	return hashedLink(root, id, languageOnly, draft)
+}
+
 // plainLink is the selection link of id with vision: models/OWNER/REPO[:VARIANT].
 func plainLink(root, id string) string { return filepath.Join(root, filepath.FromSlash(id)) }
+
+// installedDraft is the draft override of id's servable hashed selection
+// when no plain installation exists: "splash serve --model id" then needs
+// --draft-model repo to select the same assembly. "" when id has a plain
+// installation or no draft-overridden selection.
+func (s *Splash) installedDraft(id string) string {
+	if _, err := os.Lstat(plainLink(s.modelsDir, id)); err == nil {
+		return ""
+	}
+	sels, _ := os.ReadDir(filepath.Join(s.modelsDir, ".selections"))
+	for _, e := range sels {
+		if e.Type()&os.ModeSymlink == 0 || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		a, ok := readAssembly(filepath.Join(s.modelsDir, ".selections", e.Name()))
+		if !ok || a.model != id || a.drafts == "" {
+			continue
+		}
+		if filepath.Base(draftLink(s.modelsDir, id, a.drafts)) == e.Name() {
+			return a.drafts
+		}
+	}
+	return ""
+}
 
 // assembly is what model.json of an assembly lists, by part. model.json
 // maps each assembly path to a record with "bytes" and the source "path"

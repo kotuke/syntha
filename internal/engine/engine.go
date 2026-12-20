@@ -136,6 +136,8 @@ type DownloadRequest struct {
 	// NoVision downloads the model for text only: without its vision
 	// projector (Config.NoVision).
 	NoVision bool
+	// DraftModel overrides the engine's default draft (Config.DraftModel).
+	DraftModel string
 }
 
 // Info is the fixed description of an engine.
@@ -267,10 +269,18 @@ type Adapter struct {
 	ID, Name string
 }
 
+// DraftSource is a locally cached draft the engine can be told to use
+// instead of the model family's default one, e.g. a Hub repository ID.
+type DraftSource struct {
+	ID, Name string
+}
+
 // Features are what a model can load besides its text weights.
 type Features struct {
 	// Adapters are available locally. The engine checks compatibility on load.
 	Adapters []Adapter
+	// DraftSources are cached drafts Config.DraftModel can select.
+	DraftSources []DraftSource
 	// Vision: the model has a vision projector the engine loads, unless
 	// Config.NoVision; VisionBytes is its size.
 	Vision      bool
@@ -458,14 +468,19 @@ type Config struct {
 	Draft string
 	// LoRA selects a local adapter by Adapter.ID. Empty disables it.
 	LoRA string
+	// DraftModel overrides the family's default draft with a repository or
+	// local directory, for engines that support it (Splash: --draft-model).
+	// Empty uses the engine's default; Draft still selects or disables a draft.
+	DraftModel string
 }
 
 // ModelOptions are the choices of one model beyond its context: the zero
 // value is the engine's default. Stored per model like the context.
 type ModelOptions struct {
-	LoRA     string `json:"lora,omitempty"`      // Config.LoRA
-	NoVision bool   `json:"no_vision,omitempty"` // Config.NoVision
-	Draft    string `json:"draft,omitempty"`     // Config.Draft
+	LoRA       string `json:"lora,omitempty"`        // Config.LoRA
+	NoVision   bool   `json:"no_vision,omitempty"`   // Config.NoVision
+	Draft      string `json:"draft,omitempty"`       // Config.Draft
+	DraftModel string `json:"draft_model,omitempty"` // Config.DraftModel
 }
 
 // Target is a running server to talk to.

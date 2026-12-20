@@ -86,14 +86,13 @@ func (s *Splash) Download(ctx context.Context, req engine.DownloadRequest, progr
 	}
 	defer unlock()
 
+	draft := strings.TrimSpace(req.DraftModel)
+
 	// An installed model whose draft is gone from the hub cache gets that
 	// draft at the commit it records; then the installer only verifies,
 	// offline, so the model stays at its commit too (online it would
 	// resolve both on main: install/upstream.py, after "Reinstalling").
-	link := plainLink(s.modelsDir, md.ID)
-	if req.NoVision {
-		link = textOnlyLink(s.modelsDir, md.ID)
-	}
+	link := selectionLink(s.modelsDir, md.ID, req.NoVision, draft)
 	offline := false
 	if d, ok := missingDraft(link); ok {
 		if err := s.fetchDraft(ctx, d, progress); err != nil {
@@ -104,6 +103,9 @@ func (s *Splash) Download(ctx context.Context, req engine.DownloadRequest, progr
 
 	argv := []string{filepath.Join(lib, "python", "bin", "python3"), "-u", filepath.Join(lib, "install", "models.py"),
 		"--models", s.modelsDir, "--model", md.ID}
+	if draft != "" {
+		argv = append(argv, "--draft-model", draft)
+	}
 	if req.NoVision {
 		argv = append(argv, "--language-only")
 	}

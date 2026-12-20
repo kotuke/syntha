@@ -211,8 +211,9 @@ func (s *Supervisor) removeJob(id string, cancelRunning bool) {
 	s.jobsChanged()
 }
 
-// SetModelOptions stores the vision, draft and LoRA choices of a model of the
-// engine being run, on the worker: a Start queued after it uses them.
+// SetModelOptions stores the vision, draft, draft override and LoRA choices of
+// a model of the engine being run, on the worker: a Start queued after it
+// uses them.
 func (s *Supervisor) SetModelOptions(id string, o engine.ModelOptions) {
 	s.do(func() {
 		s.mu.Lock()
@@ -298,7 +299,7 @@ func (s *Supervisor) runJob(ctx context.Context, d engine.Downloader, j *job) {
 			s.notify()
 		}
 	}
-	id, err := d.Download(ctx, engine.DownloadRequest{Model: j.Model.ID, NoVision: j.Options.NoVision}, progress)
+	id, err := d.Download(ctx, engine.DownloadRequest{Model: j.Model.ID, NoVision: j.Options.NoVision, DraftModel: j.Options.DraftModel}, progress)
 	stopped := ctx.Err() != nil
 	s.mu.Lock()
 	j.cancel()
