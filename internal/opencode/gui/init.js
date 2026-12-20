@@ -197,7 +197,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const model = selected()
     if (!status) {
       const label = connecting ? "Connecting to Syntha…" : "Open Syntha"
-      return ui.row({ ...clickable, label, w: "full", px: 16, h: 38, onPress: async () => {
+      return ui.row({ ...clickable, label, w: "full", px: 18, h: 38, onPress: async () => {
         if (connection) return
         const result = await process.RunAsync({ program: "/usr/bin/open", args: ["-g", "-b", "ru.kotuke.syntha"] })
         if (!result.ok) toast.Error("Syntha", "Open Syntha on this Mac.")
@@ -213,9 +213,9 @@ module.exports = plugin.defineWindow((ctx) => {
     const help = status.error || (external ? "External server running" : `${detail} · ${status.phase}`)
     const items = []
     if (active && model) items.push(logo(model, 18))
-    items.push(ui.text(name, { ...title, pt: 1, color: status.error ? "status-danger" : "text-base" }))
+    items.push(ui.text(name, { ...title, pt: 1, pl: active && model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
     items.push(ui.row({ rotate: popover.IsOpen("models") ? 180 : 0 }, [ui.icon("chevron-down", { size: 16 })]))
-    const controls = [ui.row({ ...clickable, key: anchor, grow: 1, minW: 0, h: 32, gap: 6, pl: 8, pr: 4,
+    const controls = [ui.row({ ...clickable, key: anchor, grow: 1, minW: 0, h: 32, gap: 6, pl: 10, pr: 4,
       label: `Choose model: ${detail}`, help, onPress: toggle }, items)]
     if (busy || status.phase === "loading") controls.push(ui.loader({ size: 14 }))
     if (!busy && (active || model || external)) {
@@ -226,7 +226,7 @@ module.exports = plugin.defineWindow((ctx) => {
       [ui.icon(external ? "external-link" : active ? "player-stop-filled" : "player-play-filled",
         { size: active ? 14 : 16, color: "icon-strong" })]))
     }
-    return ui.row({ w: "full", pr: 8, py: 6, gap: 4, align: "center" }, controls)
+    return ui.row({ w: "full", px: 8, py: 6, gap: 4, align: "center" }, controls)
   }
 
   ctx.AddSlot({ id: "launcher", at: "sidebar.footer", order: -100, render })

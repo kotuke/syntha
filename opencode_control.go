@@ -19,10 +19,19 @@ import (
 )
 
 type openCodeStatus struct {
-	Phase    string `json:"phase"`
-	Active   string `json:"active"`
-	Selected string `json:"selected"`
-	Error    string `json:"error"`
+	Phase    string            `json:"phase"`
+	Active   string            `json:"active"`
+	Selected string            `json:"selected"`
+	Error    string            `json:"error"`
+	Endpoint *openCodeEndpoint `json:"endpoint,omitempty"`
+}
+
+type openCodeEndpoint struct {
+	Generation  int    `json:"generation"`
+	Port        int    `json:"port"`
+	Engine      string `json:"engine"`
+	Name        string `json:"name"`
+	RequiresKey bool   `json:"requiresKey"`
 }
 
 type openCodeModel struct {
@@ -45,6 +54,13 @@ func openCodeKey(k core.ModelKey) string {
 
 func openCodeState(s core.ServerState) openCodeStatus {
 	v := openCodeStatus{Active: openCodeKey(s.Active), Selected: openCodeKey(s.Selected)}
+	if e := s.Endpoint; e != nil && v.Active != "" {
+		m := engine.Model{ID: s.Active.Model, Name: e.Name, Variant: e.Variant}
+		if m.Name != "" {
+			m.Name = filepath.Base(m.Name)
+		}
+		v.Endpoint = &openCodeEndpoint{e.Generation, e.Port, s.Active.Engine, opencode.ModelName(m), e.RequiresKey}
+	}
 	switch s.Phase {
 	case core.PhaseStopped, core.PhaseNotInstalled, core.PhaseNoInstaller:
 		v.Phase = "stopped"

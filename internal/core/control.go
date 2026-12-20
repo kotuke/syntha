@@ -15,6 +15,14 @@ type ServerState struct {
 	Phase            Phase
 	Busy             bool
 	Failure          engine.FailureKind
+	// Endpoint describes only a server we own and can serve requests on.
+	Endpoint *Endpoint
+}
+
+type Endpoint struct {
+	Generation, Port int
+	Name, Variant    string
+	RequiresKey      bool
 }
 
 func (s *Supervisor) ServerState() ServerState {
@@ -29,6 +37,16 @@ func (s *Supervisor) ServerState() ServerState {
 	}
 	if s.proc != nil {
 		state.Active = ModelKey{id, s.runCfg.Model}
+		if s.phase.Served() && s.phase != PhaseExternal && !s.stopReq && !s.closed && s.dl == "" {
+			end := &Endpoint{Generation: s.gen, Port: s.runCfg.Port, RequiresKey: s.runCfg.APIKey != ""}
+			for _, m := range s.models {
+				if m.ID == s.runCfg.Model {
+					end.Name, end.Variant = m.Name, m.Variant
+					break
+				}
+			}
+			state.Endpoint = end
+		}
 	}
 	return state
 }
