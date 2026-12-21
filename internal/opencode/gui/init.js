@@ -247,7 +247,8 @@ module.exports = plugin.defineWindow((ctx) => {
         onPress: busy ? undefined : () => command(active ? "stop" : "start", active ? status.active : model.key) },
       [glyph]))
     }
-    return ui.row({ w: "full", px: 8, py: 6, gap: 4, align: "center" }, controls)
+    // OpenCode already spaces adjacent sidebar.footer slots.
+    return ui.row({ w: "full", px: 8, pt: 6, gap: 4, align: "center" }, controls)
   }
 
   ctx.AddSlot({ id: "launcher", at: "sidebar.footer", order: -100, render })
