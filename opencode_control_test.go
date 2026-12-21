@@ -102,6 +102,27 @@ func TestEndpointLabelDoesNotExposePaths(t *testing.T) {
 	}
 }
 
+func TestOpenCodeWarmup(t *testing.T) {
+	s := core.ServerState{Phase: core.PhaseLoading}
+	for done, want := range map[int]float64{-1: 0, 0: 0, 3: 0.375, 9: 1} {
+		s.LoadStage = engine.LoadStage{Kind: engine.LoadWarmup, Done: done, Total: 8}
+		if got := openCodeState(s).Warmup; got == nil || *got != want {
+			t.Errorf("warm-up %d/8: got %v, want %v", done, got, want)
+		}
+	}
+	for _, state := range []core.ServerState{
+		{Phase: core.PhaseLoading, LoadStage: engine.LoadStage{Kind: engine.LoadWarmup}},
+		{Phase: core.PhaseLoading, LoadStage: engine.LoadStage{Kind: engine.LoadOffload, Done: 3, Total: 8}},
+		{Phase: core.PhaseReady, LoadStage: s.LoadStage},
+		{Phase: core.PhaseLoading, Busy: true, LoadStage: s.LoadStage},
+	} {
+		data, err := json.Marshal(openCodeState(state))
+		if err != nil || strings.Contains(string(data), "warmup") {
+			t.Fatalf("unexpected warm-up: %s, %v", data, err)
+		}
+	}
+}
+
 func TestOpenCodePhases(t *testing.T) {
 	for phase, want := range map[core.Phase]string{
 		core.PhaseStopped: "stopped", core.PhaseLoading: "loading", core.PhaseReady: "ready",

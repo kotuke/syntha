@@ -562,6 +562,9 @@ func TestLoadStageLifetime(t *testing.T) {
 	if got := h.s.View().LoadStage; got != (engine.LoadStage{Kind: engine.LoadWarmup, Done: 3, Total: 8}) {
 		t.Fatalf("stage lost on diagnostic: %+v", got)
 	}
+	if got := h.s.ServerState().LoadStage; got != h.s.View().LoadStage {
+		t.Fatalf("control stage differs from the panel: %+v", got)
+	}
 	p.exit(1)
 	if v := h.waitPhase(PhaseError); v.LoadStage != (engine.LoadStage{}) {
 		t.Fatalf("stage after failure: %+v", v.LoadStage)

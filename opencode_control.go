@@ -23,6 +23,7 @@ type openCodeStatus struct {
 	Active   string            `json:"active"`
 	Selected string            `json:"selected"`
 	Error    string            `json:"error"`
+	Warmup   *float64          `json:"warmup,omitempty"`
 	Endpoint *openCodeEndpoint `json:"endpoint,omitempty"`
 }
 
@@ -96,6 +97,12 @@ func openCodeState(s core.ServerState) openCodeStatus {
 	}
 	if s.Busy {
 		v.Phase, v.Error = "busy", ""
+	}
+	// Only warm-up counts are a fraction of work. GPU layer counts
+	// describe placement; zero completed steps differs from no estimate.
+	if stage := s.LoadStage; v.Phase == "loading" && stage.Kind == engine.LoadWarmup && stage.Total > 0 {
+		fraction := float64(min(max(stage.Done, 0), stage.Total)) / float64(stage.Total)
+		v.Warmup = &fraction
 	}
 	return v
 }
