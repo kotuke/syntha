@@ -98,7 +98,11 @@ go run ./cmd/splash-control install
 ```
 
 Approve the plugin's `process` permission in OpenCode Desktop. Choose an
-installed variant in the sidebar and press **Play**. The row shows measured
+installed variant in the sidebar and press **Play**. The sidebar uses local
+LobeHub SVGs in brand colors on light backgrounds and white on dark ones.
+Muse Glimmer and Llama show Meta; Qwen, Gemma, DeepSeek, Mistral and Phi
+show their respective model or maker logos. Other models keep the Splash icon.
+The row shows measured
 warm-up progress when available. Once ready, choose the model under **Splash**
 in the chat's model picker. Press **Stop** before switching models.
 

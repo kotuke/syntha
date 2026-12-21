@@ -17,7 +17,7 @@ import (
 	"github.com/kotuke/syntha/internal/panel/icons"
 )
 
-//go:embed gui/* server.mjs package.json
+//go:embed gui/* server.mjs package.json brands/*
 var gui embed.FS
 
 const helperName = "splash-control"
@@ -27,11 +27,29 @@ func Bundle(configDir string, binary []byte) (map[string][]byte, error) {
 	logo := splash.New().Info().Logo
 	url := func(b []byte) string { return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b) }
 	logos := map[string][2]string{"splash": {url(logo.Light), url(logo.Dark)}}
-	config, err := json.Marshal(map[string]any{"helper": helper, "logos": logos})
+	brands := make(map[string][2]string)
+	for _, brand := range []string{"meta", "qwen", "gemma", "deepseek", "mistral", "microsoft"} {
+		var pair [2]string
+		for i, suffix := range []string{"-color", ""} {
+			svg, err := gui.ReadFile("brands/" + brand + suffix + ".svg")
+			if err != nil {
+				return nil, err
+			}
+			// Standalone SVGs have no CSS font size or inherited text color.
+			svg = bytes.ReplaceAll(svg, []byte(`"1em"`), []byte(`"72"`))
+			pair[i] = string(bytes.ReplaceAll(svg, []byte("currentColor"), []byte("#ffffff")))
+		}
+		brands[brand] = pair
+	}
+	config, err := json.Marshal(map[string]any{"helper": helper, "logos": logos, "brands": brands})
 	if err != nil {
 		return nil, err
 	}
-	files := map[string][]byte{helperName: binary}
+	license, err := gui.ReadFile("brands/LICENSE")
+	if err != nil {
+		return nil, err
+	}
+	files := map[string][]byte{helperName: binary, "LICENSE-LobeHub.txt": license}
 	for _, path := range []string{"gui/plugin.toml", "gui/init.js", "package.json", "server.mjs"} {
 		b, err := gui.ReadFile(path)
 		if err != nil {
