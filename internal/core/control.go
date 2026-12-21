@@ -13,6 +13,7 @@ import (
 type ServerState struct {
 	Active, Selected ModelKey
 	Phase            Phase
+	LoadStage        engine.LoadStage
 	Busy             bool
 	Failure          engine.FailureKind
 	// Endpoint describes only a server we own and can serve requests on.
@@ -30,10 +31,11 @@ func (s *Supervisor) ServerState() ServerState {
 	defer s.mu.Unlock()
 	id := s.eng.Info().ID
 	state := ServerState{
-		Selected: ModelKey{id, s.settings.Model},
-		Phase:    s.phase,
-		Busy:     s.closed || s.busyLocked() || s.dl != "",
-		Failure:  s.failure.Kind,
+		Selected:  ModelKey{id, s.settings.Model},
+		Phase:     s.phase,
+		LoadStage: s.loadStage,
+		Busy:      s.closed || s.busyLocked() || s.dl != "",
+		Failure:   s.failure.Kind,
 	}
 	if s.proc != nil {
 		state.Active = ModelKey{id, s.runCfg.Model}

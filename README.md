@@ -110,7 +110,10 @@ Click the model name at the bottom of the sidebar, choose an installed
 variant under Splash or llama.cpp, then press Play. Syntha uses its saved
 context, drafter, LoRA and other settings for that exact model. Stop the
 running model before switching. The selected engine’s logo stays visible
-when stopped. While Syntha stops the server, a spinner replaces the Stop
+when stopped. While the model loads, an amber fill behind its name shows
+Splash’s warm-up steps. It sweeps across the row when the engine reports
+no step count, including during llama.cpp loading. Stop remains available.
+While Syntha stops the server, a spinner replaces the Stop
 icon inside the button. The plugin cannot stop external servers.
 
 ### How the model list stays in sync

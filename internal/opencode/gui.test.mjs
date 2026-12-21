@@ -11,7 +11,7 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
     icon: (icon) => ({ icon }), loader: () => ({ spinner: true }),
     image: (props) => props, text: (text) => ({ text }), hex: (value) => value,
   }
-  let output, render, dark = false
+  let output, render, frame, dark = false
   const client = {
     Output: { Connect(fn) { output = fn } }, Exited: { Connect() {} }, Write: () => true,
   }
@@ -21,7 +21,7 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
   const module = {}
   runInNewContext(source.replace("/*CONFIG*/null", JSON.stringify(config)), {
     module, require: (id) => id === "@opencode/ui" ? ui : { defineWindow: (fn) => fn },
-    task: { spawn: (fn) => fn(), delay() {} },
+    task: { spawn: (fn) => fn(), delay() {}, wait: () => new Promise((resolve) => { frame = resolve }) },
   })
   module.exports({
     GetService: (id) => services[id], CreateSignal: () => ({ Fire() {} }), Disposing: { Connect() {} },
@@ -32,7 +32,8 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
   reply("status", state("stopped"))
   reply("list", [{ key: "a", engine: "splash", name: "Qwen" }, { key: "b", engine: "llamacpp", name: "Gemma" }])
   function button(logo, glyph) {
-    const row = render().children
+    const row = render({ reducedMotion: false }).children
+    assert.equal(row.length, 2)
     assert.equal(row[0].children[0].src, logo)
     const action = row.at(-1)
     assert.equal(action.w, 30)
@@ -49,11 +50,30 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
     return action
   }
   const play = button("light", "player-play-filled")
+  const idle = render({ reducedMotion: false }).children[0]
   play.onPress()
   assert.equal(button("light").key, play.key)
   reply("start", state("loading", "a"))
   button("light", "player-stop-filled")
+  const fill = (reducedMotion = false) => {
+    const picker = render({ reducedMotion }).children[0]
+    assert.deepEqual(picker.children, idle.children)
+    assert.equal(picker.angle, 90)
+    return picker.gradient?.filter((color) => !color.endsWith("00")).length
+  }
+  frame(1.2)
+  await new Promise(setImmediate)
+  assert.equal(fill(), 8)
+  assert.equal(fill(true), 8)
+  reply("status", { ...state("loading", "a"), warmup: 0 })
+  assert.equal(fill(), 0)
+  reply("status", { ...state("loading", "a"), warmup: 0.375 })
+  assert.equal(fill(), 6)
+  frame(0.6)
+  await new Promise(setImmediate)
+  assert.equal(fill(), 6)
   reply("status", state("ready", "a"))
+  assert.equal(fill(), undefined)
   dark = true
   button("dark", "player-stop-filled").onPress()
   assert.equal(button("dark").key, play.key)
