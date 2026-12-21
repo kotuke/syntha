@@ -35,7 +35,6 @@ type Prefs struct {
 	OpenAtLogin    bool
 	AnimateIcon    bool
 	ThermalAlerts  bool
-	OpenCodePlugin bool
 	ThermalBlocked bool // macOS did not grant notification access
 	// AppUpdates: new versions of Syntha download by themselves and wait
 	// for a restart.

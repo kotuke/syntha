@@ -4,17 +4,14 @@
 
 ### New
 
-- **OpenCode Desktop plugin.** Start and stop Splash or llama.cpp from
-  the sidebar. Syntha uses the context size, drafter and LoRA adapter
-  saved for the model you choose.
+- **Standalone OpenCode Desktop plugin.** Start and stop installed Splash
+  models from the sidebar without installing or opening Syntha.
 - **Automatic model discovery.** Once the server is ready, pick the model
-  under **Syntha** in OpenCode. Stopping the server removes the entry.
+  under **Splash** in OpenCode. Stopping the server removes the entry.
   The plugin never switches your chat’s model automatically.
 
-Enable **OpenCode Desktop plugin** in Syntha’s **Settings → General**,
+Run `go run ./cmd/splash-control install` from the repository root,
 then approve the `process` permission in OpenCode.
-
-![Syntha’s plugin switch, model menu and Stop button in OpenCode](https://raw.githubusercontent.com/kotuke/syntha/main/docs/images/opencode.png)
 
 ## 0.9.1
 

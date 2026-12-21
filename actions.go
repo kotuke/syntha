@@ -226,12 +226,6 @@ func (a *app) PortFree(port int) bool {
 // SetPrefs stores the settings, hands them to the supervisor and applies
 // the ones that act at once. Never log p: it holds the API key.
 func (a *app) SetPrefs(p panel.Prefs) {
-	if p.OpenCodePlugin != a.prefs().OpenCodePlugin {
-		if err := a.desktop.enable(p.OpenCodePlugin); err != nil {
-			a.pluginError(err)
-			p.OpenCodePlugin = false
-		}
-	}
 	old, keyChanged := a.takePrefs(p)
 	a.persistAsync()
 	// Queue Apply before a quick setting can queue Restart in this same
@@ -323,7 +317,6 @@ func (a *app) takePrefs(p panel.Prefs) (old settings.Settings, keyChanged bool) 
 	a.st.OpenAtLogin = p.OpenAtLogin
 	a.st.StillIcon = !p.AnimateIcon
 	a.st.ThermalAlerts = p.ThermalAlerts
-	a.st.OpenCodePlugin = p.OpenCodePlugin
 	a.st.ManualUpdates = !p.AppUpdates
 	eng := a.st.Engine
 	delete(a.st.Contexts, eng)

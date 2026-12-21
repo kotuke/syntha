@@ -194,8 +194,6 @@
   "login": "Ouvrir à la connexion",
   "blink": "Animer l’icône pendant l’activité",
   "menuBar": "Barre des menus",
-  "openCodePlugin": "Extension pour OpenCode Desktop",
-  "openCodeApproval": "Autorisez l’extension dans OpenCode avant de l’utiliser",
   "thermalAlerts": "Signaler la surchauffe du Mac",
   "thermalBlocked": "Autorisez les notifications de Syntha dans Réglages Système → Notifications",
   "thermalSeriousTitle": "Le Mac chauffe",

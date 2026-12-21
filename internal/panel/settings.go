@@ -19,21 +19,20 @@ import (
 // values its controls are bound to, the port being typed, the host being
 // added.
 type settingsState struct {
-	access         int
-	idle           time.Duration
-	lang           string
-	term           string // bundle id
-	updates        bool
-	login          bool
-	blink          bool
-	thermalAlerts  bool
-	openCodePlugin bool
-	hostsOpen      bool // the allowed host names show (hostsRow)
-	appAuto        bool
-	portText       string
-	portBad        bool // the text is not a port number
-	busy, free     int  // the port is in use; free is one that is not (0 = none found)
-	focusPort      bool
+	access        int
+	idle          time.Duration
+	lang          string
+	term          string // bundle id
+	updates       bool
+	login         bool
+	blink         bool
+	thermalAlerts bool
+	hostsOpen     bool // the allowed host names show (hostsRow)
+	appAuto       bool
+	portText      string
+	portBad       bool // the text is not a port number
+	busy, free    int  // the port is in use; free is one that is not (0 = none found)
+	focusPort     bool
 	// revealCtx, set by the context chip, brings the context row into
 	// view and makes it blink (ctxBlink) from flashCtx, the frame that
 	// first showed it, on the UI's clock, which its colours follow.
@@ -90,7 +89,6 @@ func (s *settingsState) sync(pr Prefs) {
 	s.term = pr.Terminal
 	s.updates, s.login, s.blink, s.appAuto = pr.ModelUpdates, pr.OpenAtLogin, pr.AnimateIcon, pr.AppUpdates
 	s.thermalAlerts = pr.ThermalAlerts
-	s.openCodePlugin = pr.OpenCodePlugin
 	if n, err := strconv.Atoi(strings.TrimSpace(s.portText)); err != nil || n != pr.Port {
 		if !s.portBad {
 			s.portText = strconv.Itoa(pr.Port)
@@ -302,8 +300,6 @@ func (p *Panel) settingsBody(c *ui.Context, f *frame) {
 		if p.pref.ThermalBlocked {
 			note(c, f, m.ThermalBlocked()).Role(ui.RoleStatus)
 		}
-		switchRow(c, f, "opencode-plugin", m.OpenCodePlugin(), &s.openCodePlugin)
-		note(c, f, m.OpenCodeApproval())
 	})
 
 	section(c, f, m.UpdatesTitle(), func() {
@@ -475,13 +471,12 @@ func (p *Panel) applyChoices() {
 	s, pr := &p.set, p.pref
 	if engine.Access(s.access) != pr.Access || s.idle != pr.IdleRelease || s.lang != pr.Language || s.term != pr.Terminal ||
 		s.updates != pr.ModelUpdates || s.login != pr.OpenAtLogin || s.blink != pr.AnimateIcon ||
-		s.appAuto != pr.AppUpdates || s.thermalAlerts != pr.ThermalAlerts || s.openCodePlugin != pr.OpenCodePlugin {
+		s.appAuto != pr.AppUpdates || s.thermalAlerts != pr.ThermalAlerts {
 		p.commit(func(pr *Prefs) {
 			pr.Access = engine.Access(s.access)
 			pr.IdleRelease, pr.Language, pr.Terminal = s.idle, s.lang, s.term
 			pr.ModelUpdates, pr.OpenAtLogin, pr.AnimateIcon = s.updates, s.login, s.blink
 			pr.AppUpdates, pr.ThermalAlerts = s.appAuto, s.thermalAlerts
-			pr.OpenCodePlugin = s.openCodePlugin
 		})
 	}
 }

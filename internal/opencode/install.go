@@ -13,36 +13,32 @@ import (
 	"path/filepath"
 	"sort"
 
-	"github.com/kotuke/syntha/internal/engine"
+	"github.com/kotuke/syntha/internal/engines/splash"
+	"github.com/kotuke/syntha/internal/panel/icons"
 )
 
 //go:embed gui/* server.mjs package.json
 var gui embed.FS
 
-// Bundle uses the same logos and Tabler assets as the native panel.
-func Bundle(socket string, engines []engine.Engine, icons fs.FS) (map[string][]byte, error) {
-	logos := make(map[string][2]string)
-	for _, e := range engines {
-		info := e.Info()
-		mime := "image/svg+xml"
-		if info.Logo.Kind == engine.LogoPNG {
-			mime = "image/png"
-		}
-		url := func(b []byte) string { return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(b) }
-		logos[info.ID] = [2]string{url(info.Logo.Light), url(info.Logo.Dark)}
-	}
-	config, err := json.Marshal(map[string]any{"socket": socket, "logos": logos})
+const helperName = "splash-control"
+
+func Bundle(configDir string, binary []byte) (map[string][]byte, error) {
+	helper := filepath.Join(configDir, "plugins", "syntha", helperName)
+	logo := splash.New().Info().Logo
+	url := func(b []byte) string { return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b) }
+	logos := map[string][2]string{"splash": {url(logo.Light), url(logo.Dark)}}
+	config, err := json.Marshal(map[string]any{"helper": helper, "logos": logos})
 	if err != nil {
 		return nil, err
 	}
-	files := map[string][]byte{}
+	files := map[string][]byte{helperName: binary}
 	for _, path := range []string{"gui/plugin.toml", "gui/init.js", "package.json", "server.mjs"} {
 		b, err := gui.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
 		if path == "server.mjs" {
-			address, err := json.Marshal(socket)
+			address, err := json.Marshal(SocketPath(helper))
 			if err != nil {
 				return nil, err
 			}
@@ -50,18 +46,18 @@ func Bundle(socket string, engines []engine.Engine, icons fs.FS) (map[string][]b
 		}
 		files[filepath.Base(path)] = bytes.Replace(b, []byte("/*CONFIG*/null"), config, 1)
 	}
-	for _, name := range []string{"player-play-filled", "player-stop-filled", "chevron-down", "check", "external-link"} {
-		path := "icons/" + name + ".svg"
-		b, err := fs.ReadFile(icons, path)
+	for _, name := range []string{"player-play-filled", "player-stop-filled", "chevron-down", "check"} {
+		b, err := icons.Plugin.ReadFile(name + ".svg")
 		if err != nil {
 			return nil, err
 		}
-		files[path] = b
+		files["icons/"+name+".svg"] = b
 	}
 	return files, nil
 }
 
-const stamp = ".syntha"
+// Older desktop builds must not overwrite a standalone installation.
+const stamp = ".splash"
 
 func digest(files map[string][]byte) string {
 	var paths []string
@@ -107,7 +103,7 @@ func Install(config string, files map[string][]byte) error {
 				return conflict
 			}
 			info, err := d.Info()
-			if err != nil || info.Size() > 2<<20 {
+			if err != nil || info.Size() > 64<<20 || (name != helperName && info.Size() > 2<<20) {
 				return conflict
 			}
 			old[name], err = os.ReadFile(path)
@@ -118,6 +114,10 @@ func Install(config string, files map[string][]byte) error {
 		}
 		hash := string(old[stamp])
 		delete(old, stamp)
+		if hash == "" && files != nil {
+			hash = string(old[".syntha"])
+			delete(old, ".syntha")
+		}
 		if hash != digest(old) {
 			return conflict
 		}
@@ -139,7 +139,11 @@ func Install(config string, files map[string][]byte) error {
 			return err
 		}
 		for name, b := range files {
-			if err := os.WriteFile(filepath.Join(stage, name), b, 0600); err != nil {
+			mode := fs.FileMode(0600)
+			if name == helperName {
+				mode = 0700
+			}
+			if err := os.WriteFile(filepath.Join(stage, name), b, mode); err != nil {
 				return err
 			}
 		}

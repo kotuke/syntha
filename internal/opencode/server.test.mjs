@@ -25,9 +25,10 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   const api = createServer((req, res) => {
     requests.push(req.url)
     assert.equal(req.headers.authorization, undefined)
-    res.end(JSON.stringify(req.url === "/v1/models"
-      ? { data: [{ id: "org/Qwen4-GGUF:Q4", context_length: 65536, vision: true, reasoning: { efforts: ["low", "high"] } }] }
-      : { model_alias: "Alias", default_generation_settings: { n_ctx: 8192 }, chat_template_caps: { supports_tools: false } }))
+    assert.equal(req.url, "/v1/models")
+    res.end(JSON.stringify({ data: [state.endpoint.name === "Gemma 3"
+      ? { id: "Alias", max_model_len: 8192, tools: false }
+      : { id: "org/Qwen4-GGUF:Q4", context_length: 65536, vision: true, reasoning: { efforts: ["low", "high"] } }] }))
   }).listen(0, "127.0.0.1")
   await once(api, "listening")
   t.after(() => api.close())
@@ -68,7 +69,7 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   state.endpoint = { engine: "splash", port, generation: 1, name: "Qwen 4" }
   await changed(1)
   const [first] = catalog()
-  assert.equal(first.name, "Syntha")
+  assert.equal(first.name, "Splash")
   assert.equal(first.settings.baseURL, `http://127.0.0.1:${port}/v1`)
   assert.equal(first.model.name, "Qwen 4")
   assert.equal(first.model.id, "splash-aaaaaaaaaaaaaaaa")
@@ -78,11 +79,11 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   assert.deepEqual(first.model.capabilities.input, ["text", "image"])
   assert.deepEqual(first.model.variants.map((v) => v.id), ["low", "high"])
   assert.deepEqual(catalog({ name: "User provider" }), [])
-  state = { active: "b".repeat(64), endpoint: { engine: "llamacpp", port, generation: 2, name: "Gemma 3" } }
+  state = { active: "b".repeat(64), endpoint: { engine: "splash", port, generation: 2, name: "Gemma 3" } }
   await changed(2)
   const [next] = catalog()
   assert.notEqual(next.model.id, first.model.id)
-  assert.equal(next.model.id, "llamacpp-bbbbbbbbbbbbbbbb")
+  assert.equal(next.model.id, "splash-bbbbbbbbbbbbbbbb")
   assert.equal(next.model.family, "gemma")
   assert.equal(next.model.modelID, "Alias")
   assert.equal(next.model.limit.context, 8192)
@@ -105,5 +106,5 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   control.close()
   await changed(8)
   assert.deepEqual(catalog(), [])
-  assert.deepEqual(requests, ["/v1/models", "/props", ...Array(4).fill("/v1/models")])
+  assert.deepEqual(requests, Array(6).fill("/v1/models"))
 })
