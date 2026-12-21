@@ -167,6 +167,9 @@ module.exports = plugin.defineWindow((ctx) => {
   const clickable = Object.freeze({ role: "button", cursor: "pointer", focusable: true, radius: 7,
     align: "center", hover: "surface-hover", press: "surface-press" })
   const title = Object.freeze({ size: 13, color: "text-base", noWrap: true, truncate: true, minW: 0, shrink: true })
+  // OpenCode 2.6.6 inserts 8 px between footer slots. Keep 4 px below
+  // the 32 px row without shrinking its hit targets during reconnects.
+  const footer = Object.freeze({ w: "full", pt: 6, mb: -4, align: "center" })
 
   function modelLabel(model) {
     return model.variant ? `${model.name} ${model.variant}` : model.name
@@ -205,7 +208,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const model = selected()
     if (!status) {
       const label = connection ? "Connecting to Splash…" : "Splash unavailable. Retrying…"
-      return ui.row({ w: "full", px: 18, h: 38, align: "center" }, [ui.text(label, title)])
+      return ui.row({ ...footer, px: 18, h: 38 }, [ui.text(label, title)])
     }
     const active = !!status.active
     const busy = !!pending || status.phase === "busy" || status.phase === "stopping"
@@ -247,8 +250,7 @@ module.exports = plugin.defineWindow((ctx) => {
         onPress: busy ? undefined : () => command(active ? "stop" : "start", active ? status.active : model.key) },
       [glyph]))
     }
-    // OpenCode already spaces adjacent sidebar.footer slots.
-    return ui.row({ w: "full", px: 8, pt: 6, gap: 4, align: "center" }, controls)
+    return ui.row({ ...footer, px: 8, gap: 4 }, controls)
   }
 
   ctx.AddSlot({ id: "launcher", at: "sidebar.footer", order: -100, render })
