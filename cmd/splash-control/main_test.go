@@ -39,7 +39,7 @@ func TestSharedOwner(t *testing.T) {
 	if err := os.Mkdir(base, 0700); err != nil {
 		t.Fatal(err)
 	}
-	path := opencode.SocketPath(filepath.Join(base, "plugins", "syntha", "splash-control"))
+	path := opencode.SocketPath(filepath.Join(base, "plugins", "splash", "splash-control"))
 	if path != filepath.Join(base, ".splash-run", "control.sock") {
 		t.Fatal(path)
 	}

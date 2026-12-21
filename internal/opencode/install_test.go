@@ -9,12 +9,16 @@ import (
 
 func TestStandaloneUpgrade(t *testing.T) {
 	config := t.TempDir()
-	dir := filepath.Join(config, "plugins", "syntha")
+	dir := filepath.Join(config, "plugins", "splash")
+	previous := filepath.Join(config, "plugins", "syntha")
 	legacy := map[string][]byte{"init.js": []byte("legacy")}
 	if err := Install(config, legacy); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Rename(filepath.Join(dir, stamp), filepath.Join(dir, ".syntha")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(dir, previous); err != nil {
 		t.Fatal(err)
 	}
 	files, err := Bundle(config, make([]byte, 3<<20))
@@ -36,6 +40,9 @@ func TestStandaloneUpgrade(t *testing.T) {
 	for range 2 {
 		if err := Install(config, files); err != nil {
 			t.Fatal(err)
+		}
+		if _, err := os.Lstat(previous); !os.IsNotExist(err) {
+			t.Fatal("old plugin still installed")
 		}
 	}
 	if info, err := os.Stat(helper); err != nil || info.Mode().Perm() != 0700 {

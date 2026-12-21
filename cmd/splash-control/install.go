@@ -27,7 +27,7 @@ func install(args []string) {
 	if args[0] == "install" {
 		// The provider connects by absolute path from a shared Node process;
 		// unlike the native helper it cannot change its working directory.
-		if len(opencode.SocketPath(filepath.Join(config, "plugins", "syntha", "splash-control"))) >= 104 {
+		if len(opencode.SocketPath(filepath.Join(config, "plugins", "splash", "splash-control"))) >= 104 {
 			log.Fatal("OpenCode config path too long for a macOS socket; use a shorter XDG_CONFIG_HOME")
 		}
 		exe, err := os.Executable()
