@@ -29,8 +29,8 @@ jobs:
         run: go tool mygo i18n check
       - name: Test
         run: CGO_ENABLED=0 go test ./...
-      - name: OpenCode provider
-        run: node --test internal/opencode/server.test.mjs
+      - name: OpenCode plugin
+        run: node --test internal/opencode/*.test.mjs
       - name: Race
         # The panel's screenshot tests take minutes under -race; they run above.
         run: go test -race $(go list ./... | grep -v /internal/panel)
