@@ -37,9 +37,9 @@ module.exports = plugin.defineWindow((ctx) => {
     if (svg) {
       if (!artwork.has(svg)) artwork.set(svg, images.FromSvg(svg))
       const image = artwork.get(svg)
-      if (image != null) return ui.image({ image, w: 18, h: 18 })
+      if (image != null) return ui.image({ image, w: 16, h: 16 })
     }
-    return ui.image({ src: config.logos.splash[mode], w: 18, h: 18, radius: 4 })
+    return ui.image({ src: config.logos.splash[mode], w: 16, h: 16, radius: 4 })
   }
 
   function selected() {
@@ -208,7 +208,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const model = selected()
     if (!status) {
       const label = connection ? "Connecting to Splash…" : "Splash unavailable. Retrying…"
-      return ui.row({ ...footer, px: 18, h: 38 }, [ui.text(label, title)])
+      return ui.row({ ...footer, px: 8, h: 38 }, [ui.text(label, title)])
     }
     const active = !!status.active
     const busy = !!pending || status.phase === "busy" || status.phase === "stopping"
@@ -218,7 +218,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const help = status.error || (external ? "External server running" : `${detail} · ${status.phase}`)
     const items = []
     if (model) items.push(modelIcon(model))
-    items.push(ui.text(name, { ...title, pt: 1, pl: model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
+    items.push(ui.text(name, { ...title, pt: 1, color: status.error ? "status-danger" : "text-base" }))
     const loading = pending === "start" || (!busy && status.phase === "loading")
     const progress = loading && !pending ? status.warmup : null
     // Acknowledge Play before the helper replies, without inventing a
@@ -235,7 +235,7 @@ module.exports = plugin.defineWindow((ctx) => {
         progress > 0 && ui.box({ w: `${progress * 100}%`, h: 32, shrink: false,
           fill: ui.hex(theme.IsDark() ? "#E0B45038" : "#D99A3C3D") }),
       ]),
-      ui.row({ key: "model", w: "full", h: 32, align: "center", gap: 6, pl: 10, pr: 4 }, items),
+      ui.row({ key: "model", w: "full", h: 32, align: "center", gap: 8, px: 8 }, items),
     ])]
     if (!external && (busy || active || model)) {
       const action = `${active ? "Stop" : "Start"} ${detail}`
@@ -250,7 +250,7 @@ module.exports = plugin.defineWindow((ctx) => {
         onPress: busy ? undefined : () => command(active ? "stop" : "start", active ? status.active : model.key) },
       [glyph]))
     }
-    return ui.row({ ...footer, px: 8, gap: 4 }, controls)
+    return ui.row({ ...footer, gap: 4 }, controls)
   }
 
   ctx.AddSlot({ id: "launcher", at: "sidebar.footer", order: -100, render })
