@@ -48,6 +48,11 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   })
   const reply = (action, data) => output("stdout", JSON.stringify({ action, data }) + "\n")
   const state = (phase, active = "") => ({ phase, active, selected: "a" })
+  function footerGap() {
+    const row = render()
+    return 8 + (row.mb ?? 0) + (row.pb ?? row.py ?? 0)
+  }
+  assert.equal(footerGap(), 4)
   reply("status", state("stopped"))
   assert.deepEqual(requests.shift(), { action: "list" })
   reply("list", [{ key: "a", name: "Qwen 4 35B-A3B", variant: "Q4" }, { key: "b", name: "Muse Glimmer 1.5 30B", variant: "Q8" }])
@@ -75,6 +80,8 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
     return action
   }
   const play = button("blue", "player-play-filled")
+  assert.equal(footerGap(), 4)
+  assert.equal(render().children[0].h, 32)
   const idle = render().children[0].children[1]
   assert.equal(render().children[0].fill, undefined)
   play.onPress()
