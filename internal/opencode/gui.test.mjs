@@ -63,8 +63,8 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
     assert.equal(row.length, 2)
     const icon = row[0].children[1].children[0]
     assert.equal(icon.image, logo)
-    assert.equal(icon.w, 18)
-    assert.equal(icon.h, 18)
+    assert.equal(icon.w, 16)
+    assert.equal(icon.h, 16)
     const action = row.at(-1)
     assert.equal(action.w, 30)
     assert.equal(action.h, 30)
@@ -83,6 +83,9 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   assert.equal(footerGap(), 4)
   assert.equal(render().children[0].h, 32)
   const idle = render().children[0].children[1]
+  assert.equal(render().px ?? 0, 0)
+  assert.equal(idle.px, 8)
+  assert.equal(idle.gap, 8)
   assert.equal(render().children[0].fill, undefined)
   play.onPress()
   assert.deepEqual(requests.shift(), { action: "start", key: "a" })
