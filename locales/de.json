@@ -194,8 +194,6 @@
   "login": "Beim Anmelden öffnen",
   "blink": "Symbol bei Aktivität animieren",
   "menuBar": "Menüleiste",
-  "openCodePlugin": "Plugin für OpenCode Desktop",
-  "openCodeApproval": "Plugin vor der Nutzung in OpenCode genehmigen",
   "thermalAlerts": "Bei hoher Mac-Temperatur warnen",
   "thermalBlocked": "Erlaube Mitteilungen für Syntha unter Systemeinstellungen → Mitteilungen",
   "thermalSeriousTitle": "Der Mac ist heiß",

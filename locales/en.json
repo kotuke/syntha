@@ -1259,14 +1259,6 @@
   "@menuBar": {
     "description": "Title of the Settings card about the menu bar icon."
   },
-  "openCodePlugin": "OpenCode Desktop plugin",
-  "@openCodePlugin": {
-    "description": "General settings switch to install or disable the Syntha plugin for OpenCode Desktop."
-  },
-  "openCodeApproval": "Approve the plugin in OpenCode before use",
-  "@openCodeApproval": {
-    "description": "Note under the switch explaining the required approval in OpenCode."
-  },
   "thermalAlerts": "Warn when Mac gets hot",
   "@thermalAlerts": {
     "description": "Settings switch for thermal alerts."

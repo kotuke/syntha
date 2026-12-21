@@ -46,11 +46,10 @@ const (
 )
 
 type app struct {
-	win     *mygo.Window
-	tray    *mygo.Tray
-	panel   *panel.Panel
-	sup     *core.Supervisor
-	desktop desktopIntegration
+	win   *mygo.Window
+	tray  *mygo.Tray
+	panel *panel.Panel
+	sup   *core.Supervisor
 	// upd keeps Syntha itself up to date (update.go).
 	upd *appupdate.Updater
 	// release: the bundle is a published release (releaseBuild).
@@ -193,7 +192,6 @@ func (a *app) ready() {
 		OpenTerminal: a.openTerminal,
 	})
 	a.applyView(a.sup.View())
-	a.initDesktop(engines)
 	a.startUpdates()
 
 	mygo.App.OnSecondInstance(func([]string, string) { a.win.Update(func() { a.open() }) })
@@ -204,7 +202,6 @@ func (a *app) ready() {
 		a.quitting.Store(true)
 		a.stopBreathing()
 		a.thermal.close()
-		a.desktop.close()
 		a.upd.Close()
 		a.sup.Close() // stops our server; a foreign one is never touched
 		a.tray.Destroy()
@@ -408,7 +405,6 @@ func (a *app) prefs() panel.Prefs {
 		OpenAtLogin:    a.st.OpenAtLogin,
 		AnimateIcon:    !a.st.StillIcon,
 		ThermalAlerts:  a.st.ThermalAlerts,
-		OpenCodePlugin: a.st.OpenCodePlugin,
 		ThermalBlocked: a.thermalBlocked,
 		AppUpdates:     !a.st.ManualUpdates,
 		Contexts:       maps.Clone(a.st.Contexts[a.st.Engine]),

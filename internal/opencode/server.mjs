@@ -38,36 +38,31 @@ function modelFamily(name) {
 async function discover(endpoint) {
   const { port, engine, name, key, requiresKey } = endpoint
   if (!Number.isInteger(port) || port < 1 || port > 65535 || !name || !/^[a-f0-9]{64}$/.test(key)) return
-  if (engine !== "splash" && engine !== "llamacpp") return
-  const apiKey = requiresKey ? process.env.SYNTHA_API_KEY : ""
-  if (requiresKey && !apiKey) return
+  if (engine !== "splash" || requiresKey) return
   const base = `http://127.0.0.1:${port}`
-  const splash = engine === "splash"
-  const response = await fetch(base + (splash ? "/v1/models" : "/props"), {
-    headers: apiKey ? { Authorization: `Bearer ${apiKey}` } : {},
+  const response = await fetch(base + "/v1/models", {
     redirect: "error",
     signal: AbortSignal.timeout(2000),
   })
   if (!response.ok) return
   const doc = await response.json()
-  const info = splash ? doc.data?.[0] : doc
+  const info = doc.data?.[0]
   if (!info) return
-  const modelID = splash ? info.id : info.model_alias
-  const context = splash ? info.context_length ?? info.max_model_len : info.default_generation_settings?.n_ctx
+  const modelID = info.id
+  const context = info.context_length ?? info.max_model_len
   if (typeof modelID !== "string" || !modelID || modelID.startsWith("/") || !Number.isSafeInteger(context) || context < 2) return
-  const vision = splash ? info.vision || info.input_modalities?.includes("image") : info.modalities?.vision
-  const caps = info.chat_template_caps
-  const efforts = splash ? info.reasoning?.efforts : caps?.supports_reasoning_effort ? ["low", "medium", "high"] : []
+  const vision = info.vision || info.input_modalities?.includes("image")
+  const efforts = info.reasoning?.efforts
   const variants = Array.isArray(efforts) ? efforts.filter((id) => typeof id === "string" && id)
     .map((id) => ({ id, settings: { reasoningEffort: id } })) : []
   const output = Math.min(32768, Math.max(1, Math.floor(context / 4)))
   return {
     id: `${engine}-${key.slice(0, 16)}`,
-    settings: { provider: providerID, baseURL: `${base}/v1`, apiKey },
+    settings: { provider: providerID, baseURL: `${base}/v1`, apiKey: "" },
     model: {
       name, modelID, variants, family: modelFamily(name),
       capabilities: {
-        tools: splash ? info.tools !== false : !!caps?.supports_tools && caps.supports_tool_calls !== false,
+        tools: info.tools !== false,
         input: vision ? ["text", "image"] : ["text"], output: ["text"],
       },
       compatibility: { reasoningField: "reasoning_content", maxTokensField: "max_tokens" },
@@ -77,7 +72,7 @@ async function discover(endpoint) {
 }
 
 // Plugin.define is an identity function; a plain ESM export needs no npm
-// install or network access when Syntha updates the local package.
+// install or network access when updating the local package.
 export default {
   id: "syntha",
   async setup(ctx) {
@@ -101,7 +96,7 @@ export default {
     await ctx.provider.transform((providers) => {
       if (!current || providers.get(providerID)) return
       providers.update(providerID, (p) => {
-        p.name = "Syntha"
+        p.name = "Splash"
         p.activation = "enabled"
         p.package = "@opencode/ai/providers/openai-compatible"
         p.settings = { ...current.settings }

@@ -15,7 +15,6 @@ import (
 	"github.com/kotuke/syntha/internal/engine"
 	"github.com/kotuke/syntha/internal/gguf"
 	"github.com/kotuke/syntha/internal/opencode"
-	"github.com/kotuke/syntha/internal/settings"
 )
 
 type openCodeStatus struct {
@@ -81,7 +80,7 @@ func openCodeState(s core.ServerState) openCodeStatus {
 		v.Phase, v.Error = "failed", "Server is not responding"
 	case core.PhaseInstallFailed, core.PhaseError:
 		// Never expose engine output: it may contain paths or secrets.
-		v.Phase, v.Error = "failed", "Server failed; check Syntha"
+		v.Phase, v.Error = "failed", "Splash server failed"
 		switch s.Failure {
 		case engine.FailMemory:
 			v.Error = "Not enough memory"
@@ -107,64 +106,56 @@ func openCodeState(s core.ServerState) openCodeStatus {
 	return v
 }
 
-func openCodeModels(engines []engine.Engine) ([]openCodeModel, map[string]core.ModelKey) {
+func openCodeModels(e engine.Engine) ([]openCodeModel, map[string]core.ModelKey) {
 	rows := []openCodeModel{}
 	keys := make(map[string]core.ModelKey)
-	for _, e := range engines {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		if !e.Installer().Detect(ctx).Installed {
-			cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if !e.Installer().Detect(ctx).Installed {
+		return rows, keys
+	}
+	models, err := e.Models(ctx)
+	if err != nil {
+		return rows, keys
+	}
+	info := e.Info()
+	for _, m := range models {
+		id := core.ModelKey{Engine: info.ID, Model: m.ID}
+		key := openCodeKey(id)
+		if _, seen := keys[key]; seen || key == "" {
 			continue
 		}
-		models, err := e.Models(ctx)
-		cancel()
-		if err != nil {
-			continue
+		keys[key] = id
+		if strings.Contains(m.Name, "/") {
+			m.Name = filepath.Base(m.Name)
 		}
-		info := e.Info()
-		for _, m := range models {
-			id := core.ModelKey{Engine: info.ID, Model: m.ID}
-			key := openCodeKey(id)
-			if _, seen := keys[key]; seen || key == "" {
-				continue
-			}
-			keys[key] = id
-			if strings.Contains(m.Name, "/") {
-				m.Name = filepath.Base(m.Name)
-			}
-			if strings.Contains(m.Variant, "/") {
-				m.Variant = filepath.Base(m.Variant)
-			}
-			// The tag can include the whole source stem when the GGUF
-			// header differs from the repository name.
-			variant := gguf.Tag(m.Variant, gguf.RepoBase(m.Name))
-			rows = append(rows, openCodeModel{key, info.ID, info.Name, opencode.ModelName(m), variant})
+		if strings.Contains(m.Variant, "/") {
+			m.Variant = filepath.Base(m.Variant)
 		}
+		variant := gguf.Tag(m.Variant, gguf.RepoBase(m.Name))
+		rows = append(rows, openCodeModel{key, info.ID, info.Name, opencode.ModelName(m), variant})
 	}
 	return rows, keys
 }
 
-func (a *app) openCodeControl(engines []engine.Engine) func(action, key string) (any, error) {
+func openCodeControl(sup *core.Supervisor, e engine.Engine) opencode.Control {
 	var mu sync.Mutex
 	var keys map[string]core.ModelKey
 	var changing atomic.Bool
 	return func(action, key string) (any, error) {
-		if a.quitting.Load() {
-			return nil, errors.New("Syntha is shutting down")
-		}
 		if action == "start" || action == "stop" {
 			if !changing.CompareAndSwap(false, true) {
-				return nil, errors.New("Syntha is busy")
+				return nil, errors.New("Splash is busy")
 			}
 			defer changing.Store(false)
 		}
 		switch action {
 		case "status":
-			state := a.sup.ServerState()
+			state := sup.ServerState()
 			state.Busy = state.Busy || changing.Load()
 			return openCodeState(state), nil
 		case "list":
-			rows, index := openCodeModels(engines)
+			rows, index := openCodeModels(e)
 			mu.Lock()
 			keys = index
 			mu.Unlock()
@@ -176,40 +167,27 @@ func (a *app) openCodeControl(engines []engine.Engine) func(action, key string) 
 			if !ok {
 				return nil, errors.New("unknown model; refresh the model list")
 			}
-			state := a.sup.ServerState()
+			state := sup.ServerState()
 			if state.Busy || state.Active.Model != "" || state.Phase == core.PhaseExternal {
-				return nil, errors.New("Syntha is busy or another server is running")
+				return nil, errors.New("Splash is busy or another server is running")
 			}
-			select {
-			case <-a.keyReady:
-				// loadSystem closes keyReady before queuing its own Apply.
-				a.applyCore()
-			default:
-				return nil, errors.New("Syntha is still starting")
-			}
-			err := a.sup.StartLocal(id, func() {
-				a.update(func(st *settings.Settings) {
-					st.Engine = id.Engine
-					st.SetModel(id.Engine, id.Model)
-				})
-				if a.win != nil && !a.quitting.Load() {
-					a.win.Update(func() { a.panel.SetPrefs(a.prefs()) })
+			if err := sup.StartLocal(id, nil); err != nil {
+				if state := openCodeState(sup.ServerState()); state.Error != "" {
+					return nil, errors.New(state.Error)
 				}
-			})
-			if err != nil {
-				return nil, err
+				return nil, errors.New("Could not start Splash; refresh the model list")
 			}
 		case "stop":
-			active := a.sup.ServerState().Active
+			active := sup.ServerState().Active
 			if key == "" || openCodeKey(active) != key {
-				return nil, errors.New("Syntha is not running this model")
+				return nil, errors.New("Splash is not running this model")
 			}
-			if err := a.sup.StopLocal(active); err != nil {
-				return nil, err
+			if err := sup.StopLocal(active); err != nil {
+				return nil, errors.New("Splash is busy")
 			}
 		default:
 			return nil, errors.New("unknown command")
 		}
-		return openCodeState(a.sup.ServerState()), nil
+		return openCodeState(sup.ServerState()), nil
 	}
 }

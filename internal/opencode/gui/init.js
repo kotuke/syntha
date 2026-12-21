@@ -1,7 +1,7 @@
 const plugin = require("@opencode/plugin")
 const ui = require("@opencode/ui")
 
-// Syntha fills in the socket path and its two sets of engine artwork.
+// The installer supplies the absolute helper path and Splash artwork.
 const config = /*CONFIG*/null
 
 module.exports = plugin.defineWindow((ctx) => {
@@ -18,7 +18,6 @@ module.exports = plugin.defineWindow((ctx) => {
   let choice = ""
   let pending = ""
   let listing = false
-  let connecting = true
 
   function selected() {
     if (!status) return null
@@ -54,7 +53,7 @@ module.exports = plugin.defineWindow((ctx) => {
     }
     if (action === "start" || action === "stop") pending = ""
     if (error) {
-      toast.Error("Syntha", error)
+      toast.Error("Splash", error)
       if (action !== "list") refresh()
     }
     if (action === "status" || action === "start" || action === "stop") {
@@ -63,7 +62,7 @@ module.exports = plugin.defineWindow((ctx) => {
         watchdog = null
       }
       if (data) {
-        if (data.error && (!status || status.error !== data.error)) toast.Error("Syntha", data.error)
+        if (data.error && (!status || status.error !== data.error)) toast.Error("Splash", data.error)
         if (!status || status.selected !== data.selected || status.active !== data.active) {
           choice = ""
           refresh()
@@ -82,7 +81,7 @@ module.exports = plugin.defineWindow((ctx) => {
   function connect() {
     if (disposed || connection) return
     // Write isn't available until the asynchronous spawn has completed.
-    const client = process.Spawn({ program: "/usr/bin/nc", args: ["-U", config.socket],
+    const client = process.Spawn({ program: config.helper, args: [],
       stdin: '{"action":"status"}\n', keepStdin: true })
     connection = client
     let partial = ""
@@ -107,7 +106,6 @@ module.exports = plugin.defineWindow((ctx) => {
       if (watchdog) task.cancel(watchdog)
       watchdog = null
       connection = null
-      connecting = false
       status = null
       listing = false
       pending = ""
@@ -122,18 +120,14 @@ module.exports = plugin.defineWindow((ctx) => {
     disposed = true
     if (timer) task.cancel(timer)
     if (watchdog) task.cancel(watchdog)
-    if (connection) connection.Kill()
+    // The first client may still be serving another window.
+    if (connection) connection.Write('{"action":"detach"}\n')
   })
-
-  function manage() {
-    popover.Close()
-    send("manage")
-  }
 
   function choose(model) {
     popover.Close()
     if (status && status.active && status.active !== model.key) {
-      toast.Info("Syntha", "Stop the running model before switching.")
+      toast.Info("Splash", "Stop the running model before switching.")
       return
     }
     choice = model.key
@@ -150,8 +144,8 @@ module.exports = plugin.defineWindow((ctx) => {
     align: "center", hover: "surface-hover", press: "surface-press" })
   const title = Object.freeze({ size: 13, color: "text-base", noWrap: true, truncate: true, minW: 0, shrink: true })
 
-  function logo(model, size) {
-    return ui.image({ src: config.logos[model.engine][theme.IsDark() ? 1 : 0], w: size, h: size, radius: 4 })
+  function modelLabel(model) {
+    return model.variant ? `${model.name} ${model.variant}` : model.name
   }
 
   ctx.AddPopover({
@@ -159,30 +153,20 @@ module.exports = plugin.defineWindow((ctx) => {
     render() {
       const current = selected()
       const rows = []
-      let engine = ""
       for (const model of models) {
-        if (model.engine !== engine) {
-          engine = model.engine
-          rows.push(ui.row({ w: "full", h: 32, px: 9, gap: 7, align: "center" }, [
-            logo(model, 15), ui.text(model.engineName, { size: 12, color: "text-weak" }),
-          ]))
-        }
         const checked = current && current.key === model.key
-        const label = `${model.engineName} · ${model.name} ${model.variant}`
+        const label = modelLabel(model)
         rows.push(ui.row({ ...clickable, w: "full", h: 32, px: 9, gap: 6, key: model.key, label,
           fill: checked ? "surface-selected" : undefined, onPress: () => choose(model) }, [
           checked ? ui.icon("check", { size: 15 }) : ui.box({ w: 15 }),
           ui.text(model.name, { ...title, grow: 1 }),
-          ui.text(model.variant, { size: 12, color: "text-weak", noWrap: true, truncate: true, maxW: 96 }),
+          ui.text(model.variant || "", { size: 12, color: "text-weak", noWrap: true, truncate: true, maxW: 96 }),
         ]))
       }
       if (!rows.length) rows.push(ui.text(listing ? "Loading…" : "No installed models", { size: 13, pad: 9 }))
       return ui.frame({ direction: "col", w: 264, pad: 4, radius: 10, fill: "surface-1",
         border: "border-base", borderWidth: 1 }, [
         ui.frame({ direction: "col", w: "full", maxH: 320, scrollY: true, gap: 1, role: "list", focusGroup: true }, rows),
-        ui.row({ ...clickable, w: "full", h: 34, px: 9, label: "Manage in Syntha", onPress: manage }, [
-          ui.text("Manage in Syntha", { ...title, grow: 1 }), ui.icon("external-link", { size: 14 }),
-        ]),
       ])
     },
   })
@@ -196,27 +180,21 @@ module.exports = plugin.defineWindow((ctx) => {
   function render() {
     const model = selected()
     if (!status) {
-      const label = connecting ? "Connecting to Syntha…" : "Open Syntha"
-      return ui.row({ ...clickable, label, w: "full", px: 18, h: 38, onPress: async () => {
-        if (connection) return
-        const result = await process.RunAsync({ program: "/usr/bin/open", args: ["-g", "-b", "ru.kotuke.syntha"] })
-        if (!result.ok) toast.Error("Syntha", "Open Syntha on this Mac.")
-        if (timer) task.cancel(timer)
-        timer = task.delay(1, connect)
-      } }, [ui.text(label, title)])
+      const label = connection ? "Connecting to Splash…" : "Splash unavailable. Retrying…"
+      return ui.row({ w: "full", px: 18, h: 38, align: "center" }, [ui.text(label, title)])
     }
     const active = !!status.active
     const busy = !!pending || status.phase === "busy" || status.phase === "stopping"
     const external = status.phase === "external"
     const name = model ? model.name : listing ? "Loading…" : active ? "Running model" : "Choose model"
-    const detail = model ? `${model.engineName} · ${model.name} ${model.variant}` : name
+    const detail = model ? `Splash · ${modelLabel(model)}` : name
     const help = status.error || (external ? "External server running" : `${detail} · ${status.phase}`)
     const items = []
-    if (model) items.push(logo(model, 18))
+    if (model) items.push(ui.image({ src: config.logos.splash[theme.IsDark() ? 1 : 0], w: 18, h: 18, radius: 4 }))
     items.push(ui.text(name, { ...title, pt: 1, pl: model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
     const loading = pending === "start" || (!busy && status.phase === "loading")
     const progress = loading && !pending ? status.warmup : null
-    // Acknowledge Play before the socket reply, without inventing a
+    // Acknowledge Play before the helper replies, without inventing a
     // fraction for the time spent opening weights or starting the engine.
     const track = loading ? ui.hex(theme.IsDark() ? "#E0B4501C" : "#D99A3C1F") : undefined
     items.push(loading && !pending && progress == null ? ui.loader({ size: 14, w: 16, h: 16 }) :
@@ -232,17 +210,17 @@ module.exports = plugin.defineWindow((ctx) => {
       ]),
       ui.row({ key: "model", w: "full", h: 32, align: "center", gap: 6, pl: 10, pr: 4 }, items),
     ])]
-    if (busy || active || model || external) {
-      const action = external ? "Manage in Syntha" : `${active ? "Stop" : "Start"} ${detail}`
+    if (!external && (busy || active || model)) {
+      const action = `${active ? "Stop" : "Start"} ${detail}`
       const label = !busy ? action : pending === "stop" || status.phase === "stopping" ? "Stopping…" :
-        pending === "start" ? "Starting…" : "Syntha is busy"
+        pending === "start" ? "Starting…" : "Splash is busy"
       const glyph = busy ? ui.loader({ key: "command", size: 14, w: 14, h: 14 }) :
-        ui.icon(external ? "external-link" : active ? "player-stop-filled" : "player-play-filled",
+        ui.icon(active ? "player-stop-filled" : "player-play-filled",
           { size: active ? 14 : 16, color: "icon-strong" })
       controls.push(ui.row({ ...clickable, key: "syntha-action", w: 30, h: 30, shrink: false,
         justify: "center", label, help: label, disabled: busy,
         fill: theme.IsDark() ? ui.hex("#232323") : "surface-2",
-        onPress: busy ? undefined : external ? manage : () => command(active ? "stop" : "start", active ? status.active : model.key) },
+        onPress: busy ? undefined : () => command(active ? "stop" : "start", active ? status.active : model.key) },
       [glyph]))
     }
     return ui.row({ w: "full", px: 8, py: 6, gap: 4, align: "center" }, controls)

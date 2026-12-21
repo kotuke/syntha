@@ -3,22 +3,36 @@ import { readFile } from "node:fs/promises"
 import { test } from "node:test"
 import { runInNewContext } from "node:vm"
 
-test("the sidebar keeps the selected engine and centers pending commands in the action button", async () => {
+test("the Splash sidebar runs the helper over stdio and shows model loading progress", async () => {
   const source = await readFile(new URL("./gui/init.js", import.meta.url), "utf8")
-  const config = { logos: { splash: ["light", "dark"], llamacpp: ["llama", "llama-dark"] } }
+  const config = { helper: "/Library/Application Support/Splash/helper", logos: { splash: ["light", "dark"] } }
   const ui = {
     col: (props, children) => ({ ...props, children }),
+    frame: (props, children) => ({ ...props, children }),
     box: (props) => props,
     row: (props, children) => ({ ...props, children }),
     icon: (icon) => ({ icon }), loader: () => ({ spinner: true }),
     image: (props) => props, text: (text) => ({ text }), hex: (value) => value,
   }
-  let output, render, dark = false
+  let output, render, menu, dispose, dark = false
+  const requests = []
   const client = {
-    Output: { Connect(fn) { output = fn } }, Exited: { Connect() {} }, Write: () => true,
+    Output: { Connect(fn) { output = fn } }, Exited: { Connect() {} },
+    Write(line) {
+      assert.ok(line.endsWith("\n"))
+      requests.push(JSON.parse(line))
+      return true
+    },
   }
   const services = {
-    Process: { Spawn: () => client }, Theme: { IsDark: () => dark }, Popover: { IsOpen: () => false },
+    Process: { Spawn(options) {
+      assert.equal(options.program, config.helper)
+      assert.equal(options.args?.length ?? 0, 0)
+      assert.equal(options.keepStdin, true)
+      assert.equal(options.stdin, '{"action":"status"}\n')
+      return client
+    } },
+    Theme: { IsDark: () => dark }, Popover: { IsOpen: () => false, Close() {} },
   }
   const module = {}
   runInNewContext(source.replace("/*CONFIG*/null", JSON.stringify(config)), {
@@ -26,13 +40,16 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
     task: { spawn: (fn) => fn(), delay() {} },
   })
   module.exports({
-    GetService: (id) => services[id], CreateSignal: () => ({ Fire() {} }), Disposing: { Connect() {} },
-    AddPopover() {}, AddSlot(slot) { render = slot.render },
+    GetService: (id) => services[id], CreateSignal: () => ({ Fire() {} }), Disposing: { Connect(fn) { dispose = fn } },
+    AddPopover(popover) { menu = popover.render }, AddSlot(slot) { render = slot.render },
   })
   const reply = (action, data) => output("stdout", JSON.stringify({ action, data }) + "\n")
   const state = (phase, active = "") => ({ phase, active, selected: "a" })
   reply("status", state("stopped"))
-  reply("list", [{ key: "a", engine: "splash", name: "Qwen" }, { key: "b", engine: "llamacpp", name: "Gemma" }])
+  assert.deepEqual(requests.shift(), { action: "list" })
+  reply("list", [{ key: "a", name: "Qwen", variant: "Q4" }, { key: "b", name: "Gemma", variant: "Q8" }])
+  assert.equal(menu().children.length, 1)
+  assert.equal(menu().children[0].children.length, 2)
   function button(logo, glyph) {
     const row = render().children
     assert.equal(row.length, 2)
@@ -55,6 +72,7 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
   const idle = render().children[0].children[1]
   assert.equal(render().children[0].fill, undefined)
   play.onPress()
+  assert.deepEqual(requests.shift(), { action: "start", key: "a" })
   const trackColor = render().children[0].fill
   assert.ok(trackColor)
   assert.equal(button("light").key, play.key)
@@ -81,11 +99,17 @@ test("the sidebar keeps the selected engine and centers pending commands in the 
   assert.equal(fill(), undefined)
   dark = true
   button("dark", "player-stop-filled").onPress()
+  assert.deepEqual(requests.at(-1), { action: "stop", key: "a" })
   assert.equal(button("dark").key, play.key)
   reply("stop", state("stopping", "a"))
   button("dark")
   reply("status", state("stopped"))
   button("dark", "player-play-filled")
-  reply("status", { phase: "stopped", selected: "b" })
-  button("llama-dark", "player-play-filled")
+  menu().children[0].children[1].onPress()
+  const next = button("dark", "player-play-filled")
+  assert.equal(next.label, "Start Splash · Gemma Q8")
+  next.onPress()
+  assert.deepEqual(requests.at(-1), { action: "start", key: "b" })
+  dispose()
+  assert.deepEqual(requests.at(-1), { action: "detach" })
 })

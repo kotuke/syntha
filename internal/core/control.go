@@ -53,7 +53,7 @@ func (s *Supervisor) ServerState() ServerState {
 	return state
 }
 
-var errServerBusy = errors.New("Syntha is busy or another server is running")
+var errServerBusy = errors.New("server is busy or another server is running")
 
 // StopLocal checks ownership and identity on the worker, in the same
 // critical section as the signal. Never cancel a pending panel restart.
@@ -69,7 +69,7 @@ func (s *Supervisor) StopLocal(key ModelKey) error {
 		s.mu.Unlock()
 		s.notify()
 	}) || !stopped {
-		return errors.New("Syntha is not running this model or is busy")
+		return errors.New("model is not running here or the server is busy")
 	}
 	return nil
 }
@@ -158,7 +158,7 @@ func (s *Supervisor) startLocal(key ModelKey, selected func()) error {
 	started := s.proc != nil && s.phase != PhaseError
 	s.mu.Unlock()
 	if !started {
-		return errors.New("could not start the model; check Syntha")
+		return errors.New("could not start the model")
 	}
 	return nil
 }

@@ -1,4 +1,4 @@
-// Package opencode connects the optional Desktop sidebar to Syntha.
+// Package opencode implements the standalone Splash plugin for OpenCode Desktop.
 package opencode
 
 import (

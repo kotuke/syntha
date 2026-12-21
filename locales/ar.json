@@ -194,8 +194,6 @@
   "login": "فتح عند تسجيل الدخول",
   "blink": "تحريك الأيقونة أثناء العمل",
   "menuBar": "شريط القائمة",
-  "openCodePlugin": "إضافة OpenCode Desktop",
-  "openCodeApproval": "وافق على الإضافة في OpenCode قبل استخدامها",
   "thermalAlerts": "التنبيه عند ارتفاع حرارة Mac",
   "thermalBlocked": "اسمح بإشعارات Syntha في إعدادات النظام ← الإشعارات",
   "thermalSeriousTitle": "حرارة Mac مرتفعة",

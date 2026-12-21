@@ -194,8 +194,6 @@
   "login": "Abrir al iniciar sesión",
   "blink": "Animar el icono mientras trabaja",
   "menuBar": "Barra de menús",
-  "openCodePlugin": "Complemento para OpenCode Desktop",
-  "openCodeApproval": "Aprueba el complemento en OpenCode antes de usarlo",
   "thermalAlerts": "Avisar si el Mac se calienta",
   "thermalBlocked": "Permite las notificaciones de Syntha en Ajustes del Sistema → Notificaciones",
   "thermalSeriousTitle": "El Mac está muy caliente",
