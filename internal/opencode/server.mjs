@@ -1,9 +1,8 @@
 import { createConnection } from "node:net"
 
 // The server part runs once per OpenCode location, independently of windows.
-// Keep a distinct ID from the `syntha` provider used by terminal launches.
 const socket = /*SOCKET*/null
-const providerID = "syntha-local"
+const providerID = "splash-local"
 
 function status(path) {
   return new Promise((resolve) => {
@@ -74,7 +73,7 @@ async function discover(endpoint) {
 // Plugin.define is an identity function; a plain ESM export needs no npm
 // install or network access when updating the local package.
 export default {
-  id: "syntha",
+  id: "splash",
   async setup(ctx) {
     let current, identity, timer
     let closed = false

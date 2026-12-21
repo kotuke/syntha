@@ -23,7 +23,7 @@ var gui embed.FS
 const helperName = "splash-control"
 
 func Bundle(configDir string, binary []byte) (map[string][]byte, error) {
-	helper := filepath.Join(configDir, "plugins", "syntha", helperName)
+	helper := filepath.Join(configDir, "plugins", "splash", helperName)
 	logo := splash.New().Info().Logo
 	url := func(b []byte) string { return "data:image/png;base64," + base64.StdEncoding.EncodeToString(b) }
 	logos := map[string][2]string{"splash": {url(logo.Light), url(logo.Dark)}}
@@ -76,8 +76,15 @@ func digest(files map[string][]byte) string {
 // copy (files == nil). Never replace a user's own plugin or local edits.
 func Install(config string, files map[string][]byte) error {
 	parent := filepath.Join(config, "plugins")
-	dest := filepath.Join(parent, "syntha")
-	_, err := os.Lstat(dest)
+	dest := filepath.Join(parent, "splash")
+	source := dest
+	_, err := os.Lstat(source)
+	// Upgrade the old package only after verifying its complete file digest.
+	// Uninstall must never touch another plugin in the previous location.
+	if files != nil && errors.Is(err, os.ErrNotExist) {
+		source = filepath.Join(parent, "syntha")
+		_, err = os.Lstat(source)
+	}
 	exists := err == nil
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -86,13 +93,13 @@ func Install(config string, files map[string][]byte) error {
 		return nil
 	}
 	if exists {
-		conflict := fmt.Errorf("keep existing files: move %s aside first", dest)
+		conflict := fmt.Errorf("keep existing files: move %s aside first", source)
 		old := map[string][]byte{}
-		err := filepath.WalkDir(dest, func(path string, d fs.DirEntry, err error) error {
+		err := filepath.WalkDir(source, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
-			name, err := filepath.Rel(dest, path)
+			name, err := filepath.Rel(source, path)
 			if err != nil {
 				return err
 			}
@@ -114,25 +121,29 @@ func Install(config string, files map[string][]byte) error {
 		}
 		hash := string(old[stamp])
 		delete(old, stamp)
-		if hash == "" && files != nil {
+		if hash == "" && source != dest {
 			hash = string(old[".syntha"])
 			delete(old, ".syntha")
 		}
 		if hash != digest(old) {
 			return conflict
 		}
-		if files != nil && hash == digest(files) {
+		if source == dest && files != nil && hash == digest(files) {
 			return nil
 		}
 	}
 	if err := os.MkdirAll(parent, 0700); err != nil {
 		return err
 	}
-	tmp, err := os.MkdirTemp(config, ".syntha-")
+	tmp, err := os.MkdirTemp(config, ".splash-")
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	defer func() {
+		if tmp != "" {
+			os.RemoveAll(tmp)
+		}
+	}()
 	stage := filepath.Join(tmp, "new")
 	if files != nil {
 		if err := os.MkdirAll(filepath.Join(stage, "icons"), 0700); err != nil {
@@ -153,7 +164,7 @@ func Install(config string, files map[string][]byte) error {
 	}
 	backup := filepath.Join(tmp, "old")
 	if exists {
-		if err := os.Rename(dest, backup); err != nil {
+		if err := os.Rename(source, backup); err != nil {
 			return err
 		}
 	}
@@ -162,7 +173,10 @@ func Install(config string, files map[string][]byte) error {
 	}
 	if err := os.Rename(stage, dest); err != nil {
 		if exists {
-			return errors.Join(err, os.Rename(backup, dest))
+			if restore := os.Rename(backup, source); restore != nil {
+				tmp = "" // Preserve the backup if rollback failed.
+				return errors.Join(err, fmt.Errorf("restore %s from %s: %w", source, backup, restore))
+			}
 		}
 		return err
 	}

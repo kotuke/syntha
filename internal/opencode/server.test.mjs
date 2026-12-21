@@ -69,6 +69,8 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   state.endpoint = { engine: "splash", port, generation: 1, name: "Qwen 4" }
   await changed(1)
   const [first] = catalog()
+  assert.equal(plugin.id, "splash")
+  assert.equal(first.id, "splash-local")
   assert.equal(first.name, "Splash")
   assert.equal(first.settings.baseURL, `http://127.0.0.1:${port}/v1`)
   assert.equal(first.model.name, "Qwen 4")

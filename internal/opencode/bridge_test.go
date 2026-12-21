@@ -72,7 +72,7 @@ func TestBridge(t *testing.T) {
 func TestInstall(t *testing.T) {
 	config := t.TempDir()
 	files := map[string][]byte{"init.js": []byte("original"), "icons/test.svg": []byte("icon")}
-	path := filepath.Join(config, "plugins", "syntha", "init.js")
+	path := filepath.Join(config, "plugins", "splash", "init.js")
 	for _, version := range []string{"first", "first", "next"} {
 		files["init.js"] = []byte(version)
 		if err := Install(config, files); err != nil {

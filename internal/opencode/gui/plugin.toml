@@ -1,6 +1,6 @@
-id = "syntha"
+id = "splash"
 name = "Splash"
-version = "2.0.0"
+version = "2.1.0"
 contract = "1.21"
 entry = "init.js"
 description = "Start and stop local Splash models from the sidebar."

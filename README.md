@@ -106,14 +106,15 @@ Each window launches a copy of the bundled `splash-control` helper. Windows
 share one local server. Closing the last window stops the plugin's server.
 The plugin leaves externally started servers alone. The OpenCode provider
 checks the helper's private socket every two seconds and reads `/v1/models`
-on loopback. It preserves the `syntha-local` provider ID for saved chats,
-leaves an existing user provider alone and never changes the default model.
+on loopback. It leaves an existing `splash-local` provider alone and never
+changes the default model. In chats saved with `syntha-local`, select the
+model under **Splash** again.
 
 Run the install command again to update, or `go run ./cmd/splash-control uninstall`
-to remove the plugin. The installer replaces an unmodified legacy package in
-`~/.config/opencode/plugins/syntha` (or under `$XDG_CONFIG_HOME`) and refuses
-to overwrite local edits. Older Syntha releases may report a conflict if their
-plugin switch is still enabled. Leave that switch off.
+to remove the plugin. The installer uses `~/.config/opencode/plugins/splash`
+(or under `$XDG_CONFIG_HOME`), upgrades an unmodified `plugins/syntha` package
+and refuses to overwrite local edits. Disable the OpenCode plugin switch in
+older Syntha releases to prevent a second installation.
 
 ## Thermal alerts
 

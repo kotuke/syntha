@@ -10,7 +10,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const theme = ctx.GetService("Theme")
   const toast = ctx.GetService("Toast")
   const redraw = ctx.CreateSignal()
-  const anchor = "syntha-picker"
+  const anchor = "splash-picker"
   let connection, timer, watchdog
   let disposed = false
   let status = null
@@ -217,7 +217,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const glyph = busy ? ui.loader({ key: "command", size: 14, w: 14, h: 14 }) :
         ui.icon(active ? "player-stop-filled" : "player-play-filled",
           { size: active ? 14 : 16, color: "icon-strong" })
-      controls.push(ui.row({ ...clickable, key: "syntha-action", w: 30, h: 30, shrink: false,
+      controls.push(ui.row({ ...clickable, key: "splash-action", w: 30, h: 30, shrink: false,
         justify: "center", label, help: label, disabled: busy,
         fill: theme.IsDark() ? ui.hex("#232323") : "surface-2",
         onPress: busy ? undefined : () => command(active ? "stop" : "start", active ? status.active : model.key) },
