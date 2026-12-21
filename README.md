@@ -109,7 +109,9 @@ port. Tested with OpenCode Desktop 2.6.6 on macOS.
 Click the model name at the bottom of the sidebar, choose an installed
 variant under Splash or llama.cpp, then press Play. Syntha uses its saved
 context, drafter, LoRA and other settings for that exact model. Stop the
-running model before switching. The plugin cannot stop external servers.
+running model before switching. The selected engine’s logo stays visible
+when stopped. While Syntha stops the server, a spinner replaces the Stop
+icon inside the button. The plugin cannot stop external servers.
 
 ### How the model list stays in sync
 
@@ -353,7 +355,7 @@ Syntha is written in Go with [MyGo](https://github.com/egoist/mygo).
 ```bash
 go tool mygo dev        # run a development build that restarts on change
 CGO_ENABLED=0 go test ./...
-node --test internal/opencode/server.test.mjs  # Node.js 22+ for the OpenCode server plugin test
+node --test internal/opencode/*.test.mjs  # Node.js 22+ for the OpenCode plugin tests
 go tool mygo vet .
 python3 scripts/build-app.py  # build/darwin-arm64/Syntha.app
 ```

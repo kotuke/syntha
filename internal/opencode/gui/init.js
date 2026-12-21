@@ -206,25 +206,32 @@ module.exports = plugin.defineWindow((ctx) => {
       } }, [ui.text(label, title)])
     }
     const active = !!status.active
-    const busy = pending || status.phase === "busy" || status.phase === "stopping"
+    const busy = !!pending || status.phase === "busy" || status.phase === "stopping"
     const external = status.phase === "external"
     const name = model ? model.name : listing ? "Loading…" : active ? "Running model" : "Choose model"
     const detail = model ? `${model.engineName} · ${model.name} ${model.variant}` : name
     const help = status.error || (external ? "External server running" : `${detail} · ${status.phase}`)
     const items = []
-    if (active && model) items.push(logo(model, 18))
-    items.push(ui.text(name, { ...title, pt: 1, pl: active && model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
+    if (model) items.push(logo(model, 18))
+    items.push(ui.text(name, { ...title, pt: 1, pl: model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
     items.push(ui.row({ rotate: popover.IsOpen("models") ? 180 : 0 }, [ui.icon("chevron-down", { size: 16 })]))
     const controls = [ui.row({ ...clickable, key: anchor, grow: 1, minW: 0, h: 32, gap: 6, pl: 10, pr: 4,
       label: `Choose model: ${detail}`, help, onPress: toggle }, items)]
-    if (busy || status.phase === "loading") controls.push(ui.loader({ size: 14 }))
-    if (!busy && (active || model || external)) {
-      const label = external ? "Manage in Syntha" : `${active ? "Stop" : "Start"} ${detail}`
-      controls.push(ui.row({ ...clickable, w: 30, h: 30, justify: "center", label, help: label,
+    // Keep Stop available during warm-up. A pending command replaces only
+    // the glyph inside the button, never the button or its layout slot.
+    if (!busy && status.phase === "loading") controls.push(ui.loader({ key: "warmup", size: 14 }))
+    if (busy || active || model || external) {
+      const action = external ? "Manage in Syntha" : `${active ? "Stop" : "Start"} ${detail}`
+      const label = !busy ? action : pending === "stop" || status.phase === "stopping" ? "Stopping…" :
+        pending === "start" ? "Starting…" : "Syntha is busy"
+      const glyph = busy ? ui.loader({ key: "command", size: 14, w: 14, h: 14 }) :
+        ui.icon(external ? "external-link" : active ? "player-stop-filled" : "player-play-filled",
+          { size: active ? 14 : 16, color: "icon-strong" })
+      controls.push(ui.row({ ...clickable, key: "syntha-action", w: 30, h: 30, shrink: false,
+        justify: "center", label, help: label, disabled: busy,
         fill: theme.IsDark() ? ui.hex("#232323") : "surface-2",
-        onPress: external ? manage : () => command(active ? "stop" : "start", active ? status.active : model.key) },
-      [ui.icon(external ? "external-link" : active ? "player-stop-filled" : "player-play-filled",
-        { size: active ? 14 : 16, color: "icon-strong" })]))
+        onPress: busy ? undefined : external ? manage : () => command(active ? "stop" : "start", active ? status.active : model.key) },
+      [glyph]))
     }
     return ui.row({ w: "full", px: 8, py: 6, gap: 4, align: "center" }, controls)
   }
