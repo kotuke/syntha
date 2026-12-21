@@ -19,30 +19,6 @@ module.exports = plugin.defineWindow((ctx) => {
   let pending = ""
   let listing = false
   let connecting = true
-  let sweep = 0
-  let sweeping = false
-  let reducedMotion = false
-
-  // Use the host frame clock, independent of the socket polling interval.
-  function needsSweep() {
-    return !disposed && !pending && status?.phase === "loading" && status.warmup == null && !reducedMotion
-  }
-
-  async function animateLoading() {
-    if (sweeping || !needsSweep()) return
-    sweeping = true
-    sweep = 0
-    try {
-      while (needsSweep()) {
-        const elapsed = await task.wait(1 / 30)
-        if (!needsSweep()) break
-        sweep = (sweep + elapsed / 2.4) % 1
-        redraw.Fire()
-      }
-    } finally {
-      sweeping = false
-    }
-  }
 
   function selected() {
     if (!status) return null
@@ -93,10 +69,9 @@ module.exports = plugin.defineWindow((ctx) => {
           refresh()
         }
         status = data
-        if (!sweeping && needsSweep()) task.spawn(animateLoading)
       }
       if (action === "status") {
-        timer = task.delay(data && data.phase === "loading" ? 0.6 : 2, () => send("status"))
+        timer = task.delay(data && data.phase === "loading" ? 0.2 : 2, () => send("status"))
       }
     }
     redraw.Fire()
@@ -218,23 +193,7 @@ module.exports = plugin.defineWindow((ctx) => {
     redraw.Fire()
   }
 
-  // Paint the row itself. A variable-width child can push the label and
-  // chevron across the sidebar. Desktop spaces up to 16 stops evenly.
-  function loadingGradient() {
-    const known = status.warmup != null
-    const fraction = known ? status.warmup : reducedMotion ? 0.5 : (1 - Math.cos(Math.PI * sweep)) / 2
-    const fade = known || reducedMotion ? 1 : Math.min(1, 5 * (1 - sweep))
-    const dark = theme.IsDark()
-    const color = dark ? "#E0B450" : "#D99A3C"
-    const alpha = (dark ? 56 : 61) * fade
-    return Array.from({ length: 16 }, (_, i) => {
-      const coverage = Math.max(0, Math.min(1, fraction * 16 - i))
-      return ui.hex(color + Math.round(alpha * coverage).toString(16).padStart(2, "0"))
-    })
-  }
-
-  function render(view) {
-    reducedMotion = view.reducedMotion
+  function render() {
     const model = selected()
     if (!status) {
       const label = connecting ? "Connecting to Syntha…" : "Open Syntha"
@@ -255,11 +214,24 @@ module.exports = plugin.defineWindow((ctx) => {
     const items = []
     if (model) items.push(logo(model, 18))
     items.push(ui.text(name, { ...title, pt: 1, pl: model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
-    items.push(ui.row({ rotate: popover.IsOpen("models") ? 180 : 0 }, [ui.icon("chevron-down", { size: 16 })]))
-    const loading = !busy && status.phase === "loading"
-    const controls = [ui.row({ ...clickable, key: anchor, grow: 1, minW: 0, h: 32, gap: 6, pl: 10, pr: 4,
-      gradient: loading ? loadingGradient() : undefined, angle: 90,
-      label: `Choose model: ${detail}${loading ? " · Loading" : ""}`, help, onPress: toggle }, items)]
+    const loading = pending === "start" || (!busy && status.phase === "loading")
+    const progress = loading && !pending ? status.warmup : null
+    // Acknowledge Play before the socket reply, without inventing a
+    // fraction for the time spent opening weights or starting the engine.
+    const track = loading ? ui.hex(theme.IsDark() ? "#E0B4501C" : "#D99A3C1F") : undefined
+    items.push(loading && !pending && progress == null ? ui.loader({ size: 14, w: 16, h: 16 }) :
+      ui.row({ rotate: popover.IsOpen("models") ? 180 : 0 }, [ui.icon("chevron-down", { size: 16 })]))
+    // The paint layer takes no vertical space. Its child extends down
+    // behind the label, clipped only by the outer button's rounded edge.
+    const controls = [ui.col({ ...clickable, key: anchor, grow: 1, minW: 0, h: 32, clip: 7,
+      fill: track, hover: track || clickable.hover, press: track || clickable.press,
+      label: `Choose model: ${detail}${loading ? " · Loading" : ""}`, help, onPress: toggle }, [
+      ui.row({ key: "track", w: "full", h: 0, align: "start" }, [
+        progress > 0 && ui.box({ w: `${progress * 100}%`, h: 32, shrink: false,
+          fill: ui.hex(theme.IsDark() ? "#E0B45038" : "#D99A3C3D") }),
+      ]),
+      ui.row({ key: "model", w: "full", h: 32, align: "center", gap: 6, pl: 10, pr: 4 }, items),
+    ])]
     if (busy || active || model || external) {
       const action = external ? "Manage in Syntha" : `${active ? "Stop" : "Start"} ${detail}`
       const label = !busy ? action : pending === "stop" || status.phase === "stopping" ? "Stopping…" :
