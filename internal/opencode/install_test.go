@@ -2,6 +2,7 @@ package opencode
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -26,6 +27,19 @@ func TestStandaloneUpgrade(t *testing.T) {
 		t.Fatal(err)
 	}
 	helper := filepath.Join(dir, "splash-control")
+	var configData struct {
+		Brands map[string][2]string
+	}
+	_, embedded, ok := bytes.Cut(files["init.js"], []byte("const config = "))
+	line, _, _ := bytes.Cut(embedded, []byte("\n"))
+	if !ok || json.Unmarshal(line, &configData) != nil || len(configData.Brands) != 6 {
+		t.Fatal("missing embedded brand icons")
+	}
+	for brand, pair := range configData.Brands {
+		if !bytes.Contains([]byte(pair[0]), []byte("<svg")) || !bytes.Contains([]byte(pair[1]), []byte("#ffffff")) {
+			t.Fatalf("missing color or white icon for %s", brand)
+		}
+	}
 	if !bytes.Contains(files["init.js"], []byte(helper)) ||
 		!bytes.Contains(files["server.mjs"], []byte(filepath.Join(config, ".splash-run", "control.sock"))) {
 		t.Fatal("missing standalone helper or provider address")

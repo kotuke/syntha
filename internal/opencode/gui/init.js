@@ -1,13 +1,24 @@
 const plugin = require("@opencode/plugin")
 const ui = require("@opencode/ui")
 
-// The installer supplies the absolute helper path and Splash artwork.
+// The installer embeds the artwork so model selection works offline.
 const config = /*CONFIG*/null
+
+function modelBrand(name) {
+  // Use the first family in names such as DeepSeek-R1-Distill-Qwen.
+  const match = name.match(/(?:^|[^a-z0-9])(muse[ _-]+glimmer|llama|qwen|gemma|deepseek|mistral|phi)(?![a-z])/i)
+  if (!match) return
+  const family = match[1].toLowerCase()
+  if (family === "llama" || family.startsWith("muse")) return "meta"
+  return family === "phi" ? "microsoft" : family
+}
 
 module.exports = plugin.defineWindow((ctx) => {
   const process = ctx.GetService("Process")
   const popover = ctx.GetService("Popover")
   const theme = ctx.GetService("Theme")
+  const images = ctx.GetService("Images")
+  const artwork = new Map()
   const toast = ctx.GetService("Toast")
   const redraw = ctx.CreateSignal()
   const anchor = "splash-picker"
@@ -18,6 +29,18 @@ module.exports = plugin.defineWindow((ctx) => {
   let choice = ""
   let pending = ""
   let listing = false
+
+  function modelIcon(model) {
+    const brand = modelBrand(model.name)
+    const mode = theme.IsDark() ? 1 : 0
+    const svg = config.brands[brand]?.[mode]
+    if (svg) {
+      if (!artwork.has(svg)) artwork.set(svg, images.FromSvg(svg))
+      const image = artwork.get(svg)
+      if (image != null) return ui.image({ image, w: 18, h: 18 })
+    }
+    return ui.image({ src: config.logos.splash[mode], w: 18, h: 18, radius: 4 })
+  }
 
   function selected() {
     if (!status) return null
@@ -122,6 +145,7 @@ module.exports = plugin.defineWindow((ctx) => {
     if (watchdog) task.cancel(watchdog)
     // The first client may still be serving another window.
     if (connection) connection.Write('{"action":"detach"}\n')
+    for (const image of artwork.values()) if (image != null) images.Release(image)
   })
 
   function choose(model) {
@@ -190,7 +214,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const detail = model ? `Splash · ${modelLabel(model)}` : name
     const help = status.error || (external ? "External server running" : `${detail} · ${status.phase}`)
     const items = []
-    if (model) items.push(ui.image({ src: config.logos.splash[theme.IsDark() ? 1 : 0], w: 18, h: 18, radius: 4 }))
+    if (model) items.push(modelIcon(model))
     items.push(ui.text(name, { ...title, pt: 1, pl: model ? 2 : 0, color: status.error ? "status-danger" : "text-base" }))
     const loading = pending === "start" || (!busy && status.phase === "loading")
     const progress = loading && !pending ? status.warmup : null

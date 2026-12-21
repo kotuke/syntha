@@ -11,6 +11,11 @@ MIT License. Copyright (c) 2023 LobeHub.
 The logos are trademarks of their owners and are used only to identify
 the agents and the makers of the suggested models.
 
+Lobe Icons (@lobehub/icons-static-svg 1.107.0, https://github.com/lobehub/lobe-icons)
+OpenCode model logos in internal/opencode/brands (color and monochrome)
+come from packages/static-svg/icons at c71762f85b4eb965f369de91a1063cd5cebbd623.
+MIT License. Copyright (c) 2023 LobeHub. Trademarks belong to their owners.
+
 Simple Icons (simple-icons 16.36.0, https://simpleicons.org)
 The Homebrew logo. CC0 1.0 Universal. The logo is a trademark of the
 Homebrew project.
