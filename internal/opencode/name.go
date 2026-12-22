@@ -11,20 +11,29 @@ import (
 )
 
 var (
-	family = regexp.MustCompile(`(?i)\b(qwen|llama|gemma|mistral|phi|deepseek)(\d)`)
-	size   = regexp.MustCompile(`(?i)^\d+(\.\d+)?[bm]$`)
-	active = regexp.MustCompile(`(?i)^a\d+(\.\d+)?[bm]$`)
+	family    = regexp.MustCompile(`(?i)\b(qwen|llama|gemma|mistral|phi|deepseek)(\d)`)
+	size      = regexp.MustCompile(`(?i)^\d+(\.\d+)?[bm]$`)
+	active    = regexp.MustCompile(`(?i)^a\d+(\.\d+)?[bm]$`)
+	bitSuffix = regexp.MustCompile(`(?i)[-_ ]((?:AD[-_ ])?\d+(?:\.\d+)?[-_ ]?bits?)$`)
 )
 
-// ModelName is a label, never an identifier. In particular a fine-tune
-// and its base may share the same label but must retain separate settings.
-func ModelName(m engine.Model) string {
+// ModelLabel returns the display name and the right-hand quantization tag.
+// Fine-tunes and their bases may share a label but keep distinct IDs.
+func ModelLabel(m engine.Model) (string, string) {
 	name := m.Name
 	if name == "" {
 		name, _, _ = strings.Cut(filepath.Base(m.ID), ":")
 		name = gguf.Stem(name)
 	}
-	name = strings.TrimSuffix(name, "-"+m.Variant)
+	variant := gguf.Tag(m.Variant, gguf.RepoBase(name))
+	if m.Variant != "" {
+		name = strings.TrimSuffix(name, "-"+m.Variant)
+	} else if loc := bitSuffix.FindStringSubmatchIndex(name); loc != nil && loc[0] > 0 {
+		// MLX repositories often encode the bit width in the repository
+		// name instead of supplying a separate GGUF-style variant.
+		variant = name[loc[2]:loc[3]]
+		name = name[:loc[0]]
+	}
 	var words []string
 	for _, word := range strings.Fields(family.ReplaceAllString(strings.NewReplacer("-", " ", "_", " ").Replace(name), "$1 $2")) {
 		switch strings.ToLower(word) {
@@ -38,7 +47,7 @@ func ModelName(m engine.Model) string {
 		}
 	}
 	if len(words) == 0 {
-		return "Local model"
+		return "Local model", variant
 	}
-	return strings.Join(words, " ")
+	return strings.Join(words, " "), variant
 }
