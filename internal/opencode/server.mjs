@@ -31,7 +31,10 @@ function status(path) {
 // Desktop's model picker checks family before the catalog ID. Prefer the
 // first recognized family in distilled names and keep saved model IDs stable.
 function modelFamily(name) {
-  return name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek)(?![a-z])/i)?.[1].toLowerCase()
+  const family = name.match(/(?:^|[^a-z0-9])(qwen|llama|gemma|deepseek|muse[ _-]+glimmer)(?![a-z])/i)?.[1].toLowerCase()
+  // OpenCode Desktop 2.6.6 maker_of only maps a "llama" prefix to Meta.
+  // Keep Muse in its own catalog group; Splash still receives its real ID.
+  return family?.startsWith("muse") ? "llama-muse-glimmer" : family
 }
 
 async function discover(endpoint) {

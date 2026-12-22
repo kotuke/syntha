@@ -1,6 +1,6 @@
 id = "splash"
 name = "Splash"
-version = "2.2.0"
+version = "2.3.0"
 contract = "1.21"
 entry = "init.js"
 description = "Start and stop local Splash models from the sidebar."

@@ -102,8 +102,9 @@ installed variant in the sidebar and press **Play**. The sidebar uses local
 LobeHub SVGs in brand colors on light backgrounds and white on dark ones.
 Muse Glimmer and Llama show Meta; Qwen, Gemma, DeepSeek, Mistral and Phi
 show their respective model or maker logos. Other models keep the Splash icon.
-The row shows measured
-warm-up progress when available. Once ready, choose the model under **Splash**
+The menu shows trailing MLX bit widths such as `4bit` in the quantization
+column alongside GGUF tags. The row shows measured warm-up progress when
+available. Once ready, choose the model under **Splash**
 in the chat's model picker. Press **Stop** before switching models.
 
 Each window launches a copy of the bundled `splash-control` helper. Windows
@@ -113,6 +114,10 @@ checks the helper's private socket every two seconds and reads `/v1/models`
 on loopback. It leaves an existing `splash-local` provider alone and never
 changes the default model. In chats saved with `syntha-local`, select the
 model under **Splash** again.
+
+OpenCode Desktop 2.6.6 recognizes Meta in Recent only by the `llama` prefix.
+The plugin uses `llama-muse-glimmer` as a catalog family for that icon.
+The saved model key and the ID sent to Splash are unchanged.
 
 Run the install command again to update, or `go run ./cmd/splash-control uninstall`
 to remove the plugin. The installer uses `~/.config/opencode/plugins/splash`

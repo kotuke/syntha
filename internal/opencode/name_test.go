@@ -15,8 +15,24 @@ func TestModelName(t *testing.T) {
 		"Gemma4-12B-Q4_K_M":                    "Gemma 4 12B",
 		"Unknown-Family-V2":                    "Unknown Family V2",
 	} {
-		if got := ModelName(engine.Model{Name: input, Variant: "Q4_K_M"}); got != want {
+		if got, _ := ModelLabel(engine.Model{Name: input, Variant: "Q4_K_M"}); got != want {
 			t.Errorf("%q: got %q, want %q", input, got, want)
+		}
+	}
+}
+
+func TestQuantizationColumn(t *testing.T) {
+	for _, tc := range []struct{ repo, variant, label, tag string }{
+		{"Muse-Glimmer-1.5-30B-Uncensored-MLX-4bit", "", "Muse Glimmer 1.5 30B", "4bit"},
+		{"Qwen4-35B-A3B-Uncensored-MLX-AD-4bit", "", "Qwen 4 35B-A3B", "AD-4bit"},
+		{"Qwen4-35B-A3B-MLX-8-bit", "", "Qwen 4 35B-A3B", "8-bit"},
+		{"Qwen4-35B-A3B-Uncensored-GGUF", "AD-Q4_K_M", "Qwen 4 35B-A3B", "AD-Q4_K_M"},
+		{"Qwen4-35B-A3B", "", "Qwen 4 35B-A3B", ""},
+		{"Model-4bit-Instruct", "", "Model 4bit Instruct", ""},
+	} {
+		name, tag := ModelLabel(engine.Model{Name: tc.repo, Variant: tc.variant})
+		if name != tc.label || tag != tc.tag {
+			t.Errorf("%s: got %q / %q, want %q / %q", tc.repo, name, tag, tc.label, tc.tag)
 		}
 	}
 }

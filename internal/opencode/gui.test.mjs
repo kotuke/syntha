@@ -55,9 +55,12 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   assert.equal(footerGap(), 4)
   reply("status", state("stopped"))
   assert.deepEqual(requests.shift(), { action: "list" })
-  reply("list", [{ key: "a", name: "Qwen 4 35B-A3B", variant: "Q4" }, { key: "b", name: "Muse Glimmer 1.5 30B", variant: "Q8" }])
+  reply("list", [{ key: "a", name: "Qwen 4 35B-A3B", variant: "AD-Q4_K_M" }, { key: "b", name: "Muse Glimmer 1.5 30B", variant: "4bit" }])
   assert.equal(menu().children.length, 1)
   assert.equal(menu().children[0].children.length, 2)
+  const muse = menu().children[0].children[1].children
+  assert.equal(muse[1].text, "Muse Glimmer 1.5 30B")
+  assert.equal(muse[2].text, "4bit")
   function button(logo, glyph) {
     const row = render().children
     assert.equal(row.length, 2)
@@ -123,7 +126,7 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   button("white", "player-play-filled")
   menu().children[0].children[1].onPress()
   const next = button("meta-white", "player-play-filled")
-  assert.equal(next.label, "Start Splash · Muse Glimmer 1.5 30B Q8")
+  assert.equal(next.label, "Start Splash · Muse Glimmer 1.5 30B 4bit")
   dark = false
   button("meta-color", "player-play-filled")
   next.onPress()

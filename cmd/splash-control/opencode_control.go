@@ -13,7 +13,6 @@ import (
 
 	"github.com/kotuke/syntha/internal/core"
 	"github.com/kotuke/syntha/internal/engine"
-	"github.com/kotuke/syntha/internal/gguf"
 	"github.com/kotuke/syntha/internal/opencode"
 )
 
@@ -59,7 +58,8 @@ func openCodeState(s core.ServerState) openCodeStatus {
 		if m.Name != "" {
 			m.Name = filepath.Base(m.Name)
 		}
-		v.Endpoint = &openCodeEndpoint{e.Generation, e.Port, s.Active.Engine, opencode.ModelName(m), e.RequiresKey}
+		name, _ := opencode.ModelLabel(m)
+		v.Endpoint = &openCodeEndpoint{e.Generation, e.Port, s.Active.Engine, name, e.RequiresKey}
 	}
 	switch s.Phase {
 	case core.PhaseStopped, core.PhaseNotInstalled, core.PhaseNoInstaller:
@@ -132,8 +132,8 @@ func openCodeModels(e engine.Engine) ([]openCodeModel, map[string]core.ModelKey)
 		if strings.Contains(m.Variant, "/") {
 			m.Variant = filepath.Base(m.Variant)
 		}
-		variant := gguf.Tag(m.Variant, gguf.RepoBase(m.Name))
-		rows = append(rows, openCodeModel{key, info.ID, info.Name, opencode.ModelName(m), variant})
+		name, variant := opencode.ModelLabel(m)
+		rows = append(rows, openCodeModel{key, info.ID, info.Name, name, variant})
 	}
 	return rows, keys
 }
