@@ -378,7 +378,7 @@ With `-upload` it also puts an install line at the top of the release's
 notes (`scripts/release-notes.sh`): the release lists the update archive,
 the deltas and the manifest beside the disk image, and they are for
 Syntha's own updates.
-The release scripts use the `syntha-notary` profile and the
+The release scripts use the `kotuke-notary` profile and the
 `Syntha update key` login Keychain item. Keep an encrypted backup of
 `~/.config/syntha/update-keys/` off this Mac. On a new Mac, restore
 `mygo-update.key` there with mode 600 before running the setup script.
