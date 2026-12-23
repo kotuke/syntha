@@ -200,7 +200,7 @@ finish() {
 
 # Sets up what a signed, notarized Syntha release needs on this Mac:
 # a Developer ID Application certificate, notarization credentials from an
-# App Store Connect API key (keychain profile "syntha-notary"), and the key
+# App Store Connect API key (keychain profile "kotuke-notary"), and the key
 # pair that signs Syntha's own updates. Nothing secret is written to the
 # repository; secrets stay in the login Keychain.
 
