@@ -39,7 +39,7 @@ and [oMLX](https://github.com/jundot/omlx) is planned.
   </picture>
 </p>
 
-[Download the latest release](https://github.com/kotuke/syntha/releases/latest)
+[Download the latest release](https://github.com/kotuke/syntha/releases/latest) · [Website](https://kotuke.ru/syntha/en/)
 
 > **Unofficial.** Syntha is an independent project. It is not affiliated with,
 > endorsed by, or supported by the authors of Splash or any other engine it
