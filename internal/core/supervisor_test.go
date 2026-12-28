@@ -499,7 +499,11 @@ func (h *harness) startReady() *fakeProc {
 	p := h.st.last()
 	h.snap(func(s *engine.Snapshot) { *s = engine.Snapshot{Reachable: true, Ready: true, Authorized: true} })
 	p.say("READY")
-	h.waitPhase(PhaseReady)
+	// READY schedules a background probe. Let it read this server's
+	// snapshot before a test can replace the process or change the reply.
+	h.wait("first ready snapshot", func(v View) bool {
+		return v.Phase == PhaseReady && v.Snapshot.Ready
+	})
 	return p
 }
 
