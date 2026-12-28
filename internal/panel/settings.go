@@ -49,21 +49,17 @@ type settingsState struct {
 	// CheckSeq than checkSeq comes, the check counts as running.
 	checkAsked bool
 	checkSeq   int
-	// The context select of the selected model: ctx is its value in tokens
-	// (0 = auto, ctxOtherOpt = "Other…"); ctxOther shows the field for
-	// another size, typed in K into ctxText; ctxBad when it is no size.
-	ctx      int
-	ctxModel string // the model ctx belongs to
-	ctxSeen  int    // its stored size as the last frame saw it
-	ctxOther bool
-	ctxQuick bool // Other… opened from the main panel; return there on submit
-	ctxText  string
-	ctxBad   bool
-	ctxMax   int // with ctxBad: the size typed is past this most; 0 = no size
+	// The two Other… fields edit independently of the saved choices.
+	ctxInput, limitInput sizeInput
+	ctxQuick             bool // Other… opened from the main panel; return there on submit
+	ctxMax               int  // with an invalid context: upper bound, or 0 for a parse error
 }
 
-// ctxOtherOpt is the "Other…" option of the context select.
-const ctxOtherOpt = -1
+// Select-only values, never written as a token count or memory limit.
+const (
+	sizeOtherOpt  = -1
+	ctxMaximumOpt = -2
+)
 
 // Context sizes the select offers, in tokens (K = 1024), as the engines
 // take them; only those up to the model's native window show.
@@ -103,7 +99,7 @@ func (s *settingsState) reset(pr Prefs) {
 	s.hostsOpen = false
 	s.flashCtx, s.revealCtx = time.Time{}, false
 	s.checkAsked, s.checkSeq = false, 0
-	s.ctxOther, s.ctxQuick, s.ctxText, s.ctxBad, s.ctxModel = false, false, "", false, ""
+	s.ctxInput, s.limitInput, s.ctxQuick = sizeInput{}, sizeInput{}, false
 	s.epoch++
 	s.sync(pr)
 }
@@ -233,6 +229,9 @@ func (p *Panel) settingsBody(c *ui.Context, f *frame) {
 	if md := v.Model; md.ID != "" && len(v.Models) > 0 && v.Phase != core.PhaseExternal {
 		section(c, f, m.Model()+" · "+md.Name, func() {
 			p.contextRow(c, f)
+			if v.Caps.MemoryLimit {
+				p.memoryLimitRow(c, f)
+			}
 			p.featureRows(c, f)
 			p.modelNeed(c, f)
 		})
@@ -734,11 +733,12 @@ func dropdown[T comparable](c *ui.Context, f *frame, key any, label string, sel 
 	ui.Row(c).Gap(8).MinHeight(rowHeight).Children(func() {
 		txt(c, label, 12.5).Grow(1)
 		d := ui.SelectBase(c.Key(key), sel)
+		value := name(*sel)
 		// As the pop-up buttons of System Settings: the value and a double
 		// chevron, a tint only under the pointer.
 		d.Trigger.MaxWidth(240).Height(24).Radius(6).TextColor(t.text).Margin(0, -6, 0, 0).
-			PaddingStart(8).PaddingEnd(4).Gap(4).Cursor(ui.CursorPointer).Label(label).Children(func() {
-			txt(c, name(*sel), 12.5).SingleLine().Shrink(1).MinWidth(0)
+			PaddingStart(8).PaddingEnd(4).Gap(4).Cursor(ui.CursorPointer).Label(label).Value(value).Children(func() {
+			txt(c, value, 12.5).SingleLine().Shrink(1).MinWidth(0)
 			ico(c, "selector", 2, 13).TextColor(t.muted)
 		})
 		if d.Trigger.Hovered() || d.Trigger.FocusVisible() {

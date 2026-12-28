@@ -67,12 +67,22 @@ func (p *Panel) needNote(c *ui.Context, f *frame, md engine.Model, cfg engine.Co
 func (p *Panel) modelNeed(c *ui.Context, f *frame) {
 	v := p.view
 	md := v.Model
-	if md.ID == "" || len(v.Models) == 0 || v.Phase == core.PhaseExternal || md.SizeBytes <= 0 {
+	if md.ID == "" || len(v.Models) == 0 || v.Phase == core.PhaseExternal {
 		return
 	}
 	opt := p.pref.Options[md.ID]
+	// A full-residency estimate is misleading when the engine can stream
+	// experts from disk to stay within its GPU budget.
+	budgeted := v.Caps.MemoryLimit && (opt.MemoryLimitGiB > 0 || opt.MaximizeContext)
+	if !budgeted && md.SizeBytes <= 0 {
+		return
+	}
 	rowSep(c, f)
 	ui.Column(c).Padding(8, 0).Children(func() {
+		if budgeted {
+			txt(c, f.m.MemoryLimitNote(), 11).TextColor(f.pal.muted).LineHeight(1.35)
+			return
+		}
 		p.needNote(c, f, md, engine.Config{ContextTokens: p.pref.Contexts[md.ID], NoVision: opt.NoVision, Draft: opt.Draft, DraftModel: opt.DraftModel})
 	})
 }
@@ -223,20 +233,22 @@ func (p *Panel) draftTip(f *frame, d engine.Draft) string {
 	return m.DraftModelTip(d.Name, format.GB(f.loc, d.SizeBytes))
 }
 
-// setOptions changes the vision, adapter and draft choices of model.
+// setOptions changes one model without disturbing its other settings.
 func (p *Panel) setOptions(model string, change func(o *engine.ModelOptions)) {
-	p.commit(func(pr *Prefs) {
-		o := pr.Options[model]
-		change(&o)
-		if o == (engine.ModelOptions{}) {
-			delete(pr.Options, model)
-			return
-		}
-		if pr.Options == nil {
-			pr.Options = map[string]engine.ModelOptions{}
-		}
-		pr.Options[model] = o
-	})
+	p.commit(func(pr *Prefs) { pr.setOptions(model, change) })
+}
+
+func (pr *Prefs) setOptions(model string, change func(o *engine.ModelOptions)) {
+	o := pr.Options[model]
+	change(&o)
+	if o == (engine.ModelOptions{}) {
+		delete(pr.Options, model)
+		return
+	}
+	if pr.Options == nil {
+		pr.Options = map[string]engine.ModelOptions{}
+	}
+	pr.Options[model] = o
 }
 
 // featureSwitch is switchRow with a tooltip; without an icon, as the other

@@ -91,7 +91,7 @@ func TestModelSearch(t *testing.T) {
 	if len(spec.Sources) != 2 || spec.Sources[0].Filter != "gguf" || spec.Sources[1].Filter != "mlx" {
 		t.Fatalf("%+v", spec)
 	}
-	for _, a := range []string{"qwen35", "qwen35moe", "muse-glimmer"} { // Qwen3.8-27B, Qwen3.6-35B-A3B, Muse Glimmer 1.5
+	for _, a := range []string{"qwen35", "qwen35moe", "muse-glimmer", "nemochonk"} {
 		if !slices.Contains(spec.Sources[0].Architectures, a) {
 			t.Errorf("%s not searched", a)
 		}

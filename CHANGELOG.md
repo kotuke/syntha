@@ -4,6 +4,12 @@
 
 ### New
 
+- **Per-model GPU memory limits for Splash.** Leave room for other apps
+  by choosing a limit in Settings → Model. Each quantization remembers
+  its own limit.
+- **Maximum context.** Choose Maximum to prioritize the native window
+  over keeping experts in memory. Auto still lets Splash decide.
+- **Mistral 5 Nano.** Find NemoChonk GGUF models in Splash search.
 - **Standalone OpenCode Desktop plugin.** Start and stop installed Splash
   models from the sidebar without installing or opening Syntha.
 - **Automatic model discovery.** Once the server is ready, pick the model

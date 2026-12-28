@@ -372,6 +372,9 @@ type Caps struct {
 	// DiskCache: the engine keeps conversation state on disk
 	// (Snapshot.DiskUsed and DiskLimit).
 	DiskCache bool
+	// MemoryLimit: per-model GPU budgets and prioritizing the native
+	// context window over resident weights.
+	MemoryLimit bool
 	// MaxContext is the largest Config.ContextTokens the engine accepts;
 	// 0 = no limit of its own.
 	MaxContext int
@@ -460,6 +463,11 @@ type Config struct {
 	// ContextTokens is the context window to serve, in tokens; 0 = the
 	// engine's choice (the model's native window where memory holds it).
 	ContextTokens int
+	// MemoryLimitGiB bounds GPU memory, not the whole process. Zero is Auto.
+	MemoryLimitGiB int
+	// MaximizeContext asks for the native window first, allowing a smaller
+	// window only if the engine cannot fit it within the same budget.
+	MaximizeContext bool
 	// NoVision serves text only when the model has a vision projector.
 	// The zero value loads it.
 	NoVision bool
@@ -478,10 +486,12 @@ type Config struct {
 // ModelOptions are the choices of one model beyond its context: the zero
 // value is the engine's default. Stored per model like the context.
 type ModelOptions struct {
-	LoRA       string `json:"lora,omitempty"`        // Config.LoRA
-	NoVision   bool   `json:"no_vision,omitempty"`   // Config.NoVision
-	Draft      string `json:"draft,omitempty"`       // Config.Draft
-	DraftModel string `json:"draft_model,omitempty"` // Config.DraftModel
+	MemoryLimitGiB  int    `json:"memory_limit_gib,omitempty"`
+	MaximizeContext bool   `json:"maximize_context,omitempty"`
+	LoRA            string `json:"lora,omitempty"`        // Config.LoRA
+	NoVision        bool   `json:"no_vision,omitempty"`   // Config.NoVision
+	Draft           string `json:"draft,omitempty"`       // Config.Draft
+	DraftModel      string `json:"draft_model,omitempty"` // Config.DraftModel
 }
 
 // Target is a running server to talk to.
@@ -628,6 +638,9 @@ type Failure struct {
 	// engine names it (e.g. "incoai/Qwen3.8-27B-DFlash2", a draft of the
 	// model); "" when it does not.
 	Repo string
+	// ContextLimit is the smaller window the engine explicitly offers
+	// after rejecting a request, in tokens. Zero means no such offer.
+	ContextLimit int
 }
 
 // Error makes a Failure an error, for Downloader.Download.

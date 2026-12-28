@@ -56,10 +56,8 @@ type Settings struct {
 	// the one of the engine and model it runs: Config.ContextTokens is
 	// ignored.
 	Contexts map[ModelKey]int
-	// Options are the vision, draft, draft override and LoRA choices of each
-	// model, by engine ID and Model.ID; the server gets the ones of the engine
-	// and model it runs: Config.NoVision, Config.Draft, Config.DraftModel and
-	// Config.LoRA are ignored.
+	// Options override the model-specific fields of Config with the
+	// loading preferences of the engine and model actually being run.
 	Options map[ModelKey]engine.ModelOptions
 }
 
@@ -1008,6 +1006,12 @@ func (s *Supervisor) startServer(cfg *engine.Config, appendLog bool) {
 }
 
 func (s *Supervisor) startUnderLock(cfg *engine.Config, appendLog bool) {
+	s.startAttempt(cfg, appendLog, 0)
+}
+
+// A smaller window offered on startup applies only to this run. Keep the
+// original choice for PendingRestart and try the full window next time.
+func (s *Supervisor) startAttempt(cfg *engine.Config, appendLog bool, contextLimit int) {
 	s.mu.Lock()
 	if s.closed || s.switching || s.removal.Running || !s.inst.Installed || s.proc != nil || s.update == UpdateUpdating ||
 		(s.phase != PhaseStopped && s.phase != PhaseError) {
@@ -1059,7 +1063,11 @@ func (s *Supervisor) startUnderLock(cfg *engine.Config, appendLog bool) {
 		return
 	}
 
-	argv, env := s.engine().ServeCommand(c)
+	launch := c
+	if contextLimit > 0 {
+		launch.ContextTokens = contextLimit
+	}
+	argv, env := s.engine().ServeCommand(launch)
 	logf := s.openLog(!appendLog)
 	s.mu.Lock()
 	dl := s.dl
@@ -1113,11 +1121,11 @@ func (s *Supervisor) startUnderLock(cfg *engine.Config, appendLog bool) {
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
-		s.waitExit(gen, p, done, logf)
+		s.waitExit(gen, p, done, logf, contextLimit == 0 && c.MaximizeContext)
 	}()
 }
 
-func (s *Supervisor) waitExit(gen int, p process, done chan struct{}, logf *os.File) {
+func (s *Supervisor) waitExit(gen int, p process, done chan struct{}, logf *os.File, canRetryContext bool) {
 	code := p.Wait()
 	if logf != nil {
 		logf.Close()
@@ -1165,6 +1173,16 @@ func (s *Supervisor) waitExit(gen int, p process, done chan struct{}, logf *os.F
 		s.notify()
 		return
 	}
+	// Only an explicit offer from the engine can shorten Maximum. Never
+	// retry a fixed window, a transient memory shortage or a stopped run.
+	if canRetryContext && s.phase == PhaseLoading && !s.stopReq && !s.closed && !s.switching &&
+		f.Kind == engine.FailMemory && f.ContextLimit > 0 && f.ContextLimit < s.runCfg.ContextTokens {
+		s.restartAfter = true
+		s.setStoppedLocked()
+		s.mu.Unlock()
+		s.do(func() { s.retryContext(gen, f.ContextLimit) })
+		return
+	}
 	restart := s.restartAfter && !s.closed
 	s.restartAfter = false
 	if !restart {
@@ -1183,6 +1201,28 @@ func (s *Supervisor) waitExit(gen int, p process, done chan struct{}, logf *os.F
 	if restart {
 		s.do(func() { s.startServer(nil, false) })
 	}
+}
+
+// Run on the worker so Stop, a different selection or a new start can
+// cancel the retry. Do not carry a plan across a change of settings.
+func (s *Supervisor) retryContext(gen, limit int) {
+	s.startMu.Lock()
+	defer s.startMu.Unlock()
+	s.mu.Lock()
+	if s.gen != gen || !s.restartAfter {
+		s.mu.Unlock()
+		return
+	}
+	s.restartAfter = false
+	cfg := s.runCfg
+	if !s.matchesSettingsLocked(cfg) {
+		s.override = portOverride{}
+		s.mu.Unlock()
+		s.notify()
+		return
+	}
+	s.mu.Unlock()
+	s.startAttempt(&cfg, true, limit)
 }
 
 // stopLocked sends the stop signal to our server. force sends the Force
@@ -1397,6 +1437,7 @@ func (s *Supervisor) finishDownload() {
 	want := s.resolvedLocked()
 	s.runCfg.Model, s.runCfg.ModelUpdates, s.runCfg.ContextTokens = want.Model, want.ModelUpdates, want.ContextTokens
 	s.runCfg.NoVision, s.runCfg.Draft, s.runCfg.DraftModel = want.NoVision, want.Draft, want.DraftModel
+	s.runCfg.MemoryLimitGiB, s.runCfg.MaximizeContext = want.MemoryLimitGiB, want.MaximizeContext
 	engID := eng.Info().ID
 	s.mu.Unlock()
 	s.notify()
@@ -1800,11 +1841,38 @@ func (s *Supervisor) resolvedLocked() engine.Config {
 	if s.dl != "" { // a download run: the new model, online
 		c.Model, c.ModelUpdates = s.dl, true
 	}
-	key := ModelKey{Engine: s.eng.Info().ID, Model: c.Model}
+	info := s.eng.Info()
+	key := ModelKey{Engine: info.ID, Model: c.Model}
 	c.ContextTokens = s.settings.Contexts[key]
 	o := s.settings.Options[key]
 	c.NoVision, c.Draft, c.LoRA, c.DraftModel = o.NoVision, o.Draft, o.LoRA, o.DraftModel
+	c.MemoryLimitGiB, c.MaximizeContext = 0, false
+	if info.Caps.MemoryLimit {
+		c.MemoryLimitGiB, c.MaximizeContext = o.MemoryLimitGiB, o.MaximizeContext
+		if c.MaximizeContext {
+			c.ContextTokens = nativeWindow(s.models, c.Model, info.Caps.MaxContext)
+		}
+	}
 	return c
+}
+
+// Do not opt a model into context extension (e.g. static YaRN) or guess
+// when its native window is unknown. In the latter case keep engine Auto.
+func nativeWindow(models []engine.Model, id string, ceiling int) int {
+	for _, m := range models {
+		if m.ID != id {
+			continue
+		}
+		n := m.ContextLength
+		if m.MaxContext > 0 {
+			n = min(n, m.MaxContext)
+		}
+		if ceiling > 0 {
+			n = min(n, ceiling)
+		}
+		return max(0, n)
+	}
+	return 0
 }
 
 // portOverride is the port StartOn gave the running server (to) instead of
@@ -1815,11 +1883,15 @@ func (s *Supervisor) pendingLocked() bool {
 	if s.proc == nil || s.stopReq {
 		return false
 	}
+	return !s.matchesSettingsLocked(s.runCfg)
+}
+
+func (s *Supervisor) matchesSettingsLocked(cfg engine.Config) bool {
 	want := s.resolvedLocked()
 	if o := s.override; o.to != 0 && want.Port == o.from {
 		want.Port = o.to // the settings still say what the override replaced
 	}
-	return !configEqual(s.runCfg, want)
+	return configEqual(cfg, want)
 }
 
 func configEqual(a, b engine.Config) bool {
@@ -1828,6 +1900,7 @@ func configEqual(a, b engine.Config) bool {
 		a.ModelUpdates == b.ModelUpdates && a.ContextTokens == b.ContextTokens &&
 		a.NoVision == b.NoVision && a.Draft == b.Draft && a.LoRA == b.LoRA &&
 		a.DraftModel == b.DraftModel &&
+		a.MemoryLimitGiB == b.MemoryLimitGiB && a.MaximizeContext == b.MaximizeContext &&
 		slices.Equal(a.AllowedHosts, b.AllowedHosts)
 }
 

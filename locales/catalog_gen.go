@@ -3290,17 +3290,119 @@ func (msgs Messages) Context() string {
 // CtxAuto says "Auto"
 // in the language the app shows.
 //
-// Context size option: the engine chooses (the model's native window when
-// memory holds it).
+// Context size or GPU memory limit: the engine chooses.
 func CtxAuto() string { return In(i18n.Locale()).CtxAuto() }
 
 // CtxAuto says "Auto"
 // in the language of msgs.
 //
-// Context size option: the engine chooses (the model's native window when
-// memory holds it).
+// Context size or GPU memory limit: the engine chooses.
 func (msgs Messages) CtxAuto() string {
 	return Catalog.Format(msgs.locale, "ctxAuto", nil)
+}
+
+// CtxMaximum says "Maximum"
+// in the language the app shows.
+//
+// Context option that prioritizes the largest window within the GPU memory
+// budget.
+func CtxMaximum() string { return In(i18n.Locale()).CtxMaximum() }
+
+// CtxMaximum says "Maximum"
+// in the language of msgs.
+//
+// Context option that prioritizes the largest window within the GPU memory
+// budget.
+func (msgs Messages) CtxMaximum() string {
+	return Catalog.Format(msgs.locale, "ctxMaximum", nil)
+}
+
+// CtxMaximumTip says "The engine prioritizes the model’s native context and shortens it only if needed to fit the GPU budget."
+// in the language the app shows.
+//
+// Note under Maximum and tooltip of the stopped context chip.
+func CtxMaximumTip() string { return In(i18n.Locale()).CtxMaximumTip() }
+
+// CtxMaximumTip says "The engine prioritizes the model’s native context and shortens it only if needed to fit the GPU budget."
+// in the language of msgs.
+//
+// Note under Maximum and tooltip of the stopped context chip.
+func (msgs Messages) CtxMaximumTip() string {
+	return Catalog.Format(msgs.locale, "ctxMaximumTip", nil)
+}
+
+// MemoryLimit says "GPU memory limit"
+// in the language the app shows.
+//
+// Settings, Model card: GPU memory limit for this model.
+func MemoryLimit() string { return In(i18n.Locale()).MemoryLimit() }
+
+// MemoryLimit says "GPU memory limit"
+// in the language of msgs.
+//
+// Settings, Model card: GPU memory limit for this model.
+func (msgs Messages) MemoryLimit() string {
+	return Catalog.Format(msgs.locale, "memoryLimit", nil)
+}
+
+// SizeGiB says "{n, number, ::group-off} GiB"
+// in the language the app shows.
+//
+// A GPU memory limit in binary gibibytes, not decimal GB.
+func SizeGiB(n int) string { return In(i18n.Locale()).SizeGiB(n) }
+
+// SizeGiB says "{n, number, ::group-off} GiB"
+// in the language of msgs.
+//
+// A GPU memory limit in binary gibibytes, not decimal GB.
+func (msgs Messages) SizeGiB(n int) string {
+	return Catalog.Format(msgs.locale, "sizeGiB", map[string]any{"n": n})
+}
+
+// MemoryLimitLabel says "Limit in GiB"
+// in the language the app shows.
+//
+// Label of the custom GPU memory limit field.
+func MemoryLimitLabel() string { return In(i18n.Locale()).MemoryLimitLabel() }
+
+// MemoryLimitLabel says "Limit in GiB"
+// in the language of msgs.
+//
+// Label of the custom GPU memory limit field.
+func (msgs Messages) MemoryLimitLabel() string {
+	return Catalog.Format(msgs.locale, "memoryLimitLabel", nil)
+}
+
+// MemoryLimitBad says "Enter a whole number from 1 to {n, number, ::group-off} GiB"
+// in the language the app shows.
+//
+// Error under the custom GPU memory limit field. {n} is the largest valid
+// limit in GiB.
+func MemoryLimitBad(n int) string { return In(i18n.Locale()).MemoryLimitBad(n) }
+
+// MemoryLimitBad says "Enter a whole number from 1 to {n, number, ::group-off} GiB"
+// in the language of msgs.
+//
+// Error under the custom GPU memory limit field. {n} is the largest valid
+// limit in GiB.
+func (msgs Messages) MemoryLimitBad(n int) string {
+	return Catalog.Format(msgs.locale, "memoryLimitBad", map[string]any{"n": n})
+}
+
+// MemoryLimitNote says "The limit applies to GPU memory only. The process can use more memory. Loading experts from disk can slow down genera…"
+// in the language the app shows.
+//
+// Model card: why the full model size does not describe memory use with a
+// GPU limit or Maximum context.
+func MemoryLimitNote() string { return In(i18n.Locale()).MemoryLimitNote() }
+
+// MemoryLimitNote says "The limit applies to GPU memory only. The process can use more memory. Loading experts from disk can slow down genera…"
+// in the language of msgs.
+//
+// Model card: why the full model size does not describe memory use with a
+// GPU limit or Maximum context.
+func (msgs Messages) MemoryLimitNote() string {
+	return Catalog.Format(msgs.locale, "memoryLimitNote", nil)
 }
 
 // QuickSettings says "Model settings"
@@ -3379,14 +3481,14 @@ func (msgs Messages) CtxChipTip(tokens string) string {
 	return Catalog.Format(msgs.locale, "ctxChipTip", map[string]any{"tokens": tokens})
 }
 
-// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own"
+// CtxChipAutoTip says "Auto: the engine chooses the context size"
 // in the language the app shows.
 //
 // Tooltip of the context chip while the server is stopped and the model's
 // context is Auto.
 func CtxChipAutoTip() string { return In(i18n.Locale()).CtxChipAutoTip() }
 
-// CtxChipAutoTip says "Context: Auto, the largest that fits in memory or the engine's own"
+// CtxChipAutoTip says "Auto: the engine chooses the context size"
 // in the language of msgs.
 //
 // Tooltip of the context chip while the server is stopped and the model's
@@ -3398,13 +3500,15 @@ func (msgs Messages) CtxChipAutoTip() string {
 // CtxOther says "Other…"
 // in the language the app shows.
 //
-// Context size option that opens a field for another size.
+// Context size or GPU memory limit option that opens a field for another
+// size.
 func CtxOther() string { return In(i18n.Locale()).CtxOther() }
 
 // CtxOther says "Other…"
 // in the language of msgs.
 //
-// Context size option that opens a field for another size.
+// Context size or GPU memory limit option that opens a field for another
+// size.
 func (msgs Messages) CtxOther() string {
 	return Catalog.Format(msgs.locale, "ctxOther", nil)
 }

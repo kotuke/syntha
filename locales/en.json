@@ -1403,7 +1403,47 @@
   },
   "ctxAuto": "Auto",
   "@ctxAuto": {
-    "description": "Context size option: the engine chooses (the model's native window when memory holds it)."
+    "description": "Context size or GPU memory limit: the engine chooses."
+  },
+  "ctxMaximum": "Maximum",
+  "@ctxMaximum": {
+    "description": "Context option that prioritizes the largest window within the GPU memory budget."
+  },
+  "ctxMaximumTip": "The engine prioritizes the model’s native context and shortens it only if needed to fit the GPU budget.",
+  "@ctxMaximumTip": {
+    "description": "Note under Maximum and tooltip of the stopped context chip."
+  },
+  "memoryLimit": "GPU memory limit",
+  "@memoryLimit": {
+    "description": "Settings, Model card: GPU memory limit for this model."
+  },
+  "sizeGiB": "{n, number, ::group-off} GiB",
+  "@sizeGiB": {
+    "description": "A GPU memory limit in binary gibibytes, not decimal GB.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "24"
+      }
+    }
+  },
+  "memoryLimitLabel": "Limit in GiB",
+  "@memoryLimitLabel": {
+    "description": "Label of the custom GPU memory limit field."
+  },
+  "memoryLimitBad": "Enter a whole number from 1 to {n, number, ::group-off} GiB",
+  "@memoryLimitBad": {
+    "description": "Error under the custom GPU memory limit field. {n} is the largest valid limit in GiB.",
+    "placeholders": {
+      "n": {
+        "type": "int",
+        "example": "47"
+      }
+    }
+  },
+  "memoryLimitNote": "The limit applies to GPU memory only. The process can use more memory. Loading experts from disk can slow down generation.",
+  "@memoryLimitNote": {
+    "description": "Model card: why the full model size does not describe memory use with a GPU limit or Maximum context."
   },
   "quickSettings": "Model settings",
   "@quickSettings": {
@@ -1428,13 +1468,13 @@
       "tokens": {"type": "String", "example": "65,536"}
     }
   },
-  "ctxChipAutoTip": "Context: Auto, the largest that fits in memory or the engine's own",
+  "ctxChipAutoTip": "Auto: the engine chooses the context size",
   "@ctxChipAutoTip": {
     "description": "Tooltip of the context chip while the server is stopped and the model's context is Auto."
   },
   "ctxOther": "Other…",
   "@ctxOther": {
-    "description": "Context size option that opens a field for another size."
+    "description": "Context size or GPU memory limit option that opens a field for another size."
   },
   "ctxOtherLabel": "Size in K tokens",
   "@ctxOtherLabel": {

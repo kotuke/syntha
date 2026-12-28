@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/kotuke/syntha/internal/core"
+	"github.com/kotuke/syntha/internal/engine"
 	"github.com/kotuke/syntha/internal/format"
 )
 
@@ -188,7 +189,8 @@ func (p *Panel) switchEngine(id string) {
 	p.screen = screenMain
 }
 
-// contextRow is the context select of the selected model: Auto, the sizes
+// contextRow is the context select of the selected model: Auto,
+// Maximum when the engine can budget GPU memory, the sizes
 // up to the model's native window, the size chosen if it is another one,
 // the whole native window when it is no size of the list (Inkling 2 Mini's
 // 1,010,000 tokens), and "Other…", which opens a field for any size in K up
@@ -208,27 +210,8 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 		// is what it gets.
 		native = most
 	}
-	cur := p.pref.Contexts[model]
-	switch {
-	case s.ctxModel != model: // another model: its own size, no field
-		s.ctxQuick = false
-		s.ctxModel, s.ctxSeen, s.ctx, s.ctxOther, s.ctxText, s.ctxBad = model, cur, cur, false, "", false
-	case s.ctxSeen != cur: // stored meanwhile, here or elsewhere
-		s.ctxSeen = cur
-		if !s.ctxOther {
-			s.ctx = cur
-		}
-	}
-	switch {
-	case s.ctx == ctxOtherOpt && !s.ctxOther:
-		s.ctxOther, s.ctxText, s.ctxBad = true, "", false
-	case s.ctx != ctxOtherOpt && s.ctx != cur: // chosen in the select
-		s.ctxOther, s.ctxQuick = false, false
-		p.setContext(model, s.ctx)
-		cur = s.ctx
-	}
-
-	opts := contextChoices(native, most, cur)
+	cur := p.contextChoice()
+	opts := contextChoices(native, most, cur, v.Caps.MemoryLimit)
 	// Opened from the context chip, the row blinks twice in the accent's
 	// tint (ctxBlink). It reaches 8 DIPs past the row on each side, as a
 	// highlighted list row does.
@@ -248,41 +231,31 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 		}
 	}
 	hl.Background(hl.AnimateColor("tint", tint, ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseInOut}))
+	sel := cur
+	if s.ctxInput.open {
+		sel = sizeOtherOpt
+	}
 	hl.Children(func() {
-		dropdown(c, f, [3]any{"ctx", s.epoch, model}, m.Context(), &s.ctx, opts, f.contextName, 200)
+		dropdown(c, f, [4]any{"ctx", s.epoch, v.EngineID, model}, m.Context(), &sel, opts, f.contextName, 200)
 	})
-
-	if s.ctxOther {
-		rowSep(c, f)
-		ui.Row(c).Gap(8).MinHeight(rowHeight).Children(func() {
-			txt(c, m.CtxOtherLabel(), 12.5).Grow(1).MinWidth(0)
-			border := t.portBorder
-			if s.ctxBad {
-				border = t.err
-			}
-			in := ui.TextInputBase(c.Key("ctx-other"), &s.ctxText).Width(72).Height(24).Radius(7).Border(1, border).
-				Background(t.field).TextColor(t.text).FontSize(12.5).PaddingX(8).TextAlign(ui.End).
-				Label(m.CtxOtherLabel()).AutoFocus()
-			if s.ctxBad {
-				in.Error(ctxError(f, s.ctxMax))
-			}
-			if in.Changed() {
-				s.ctxBad = false
-			}
-			if in.Shortcut(0, ui.KeyEscape) {
-				s.ctxQuick = false
-				s.ctx, s.ctxOther, s.ctxText, s.ctxBad = cur, false, "", false
-			}
-			if in.Submitted() {
-				p.contextTyped(model, cur)
-			}
-		})
-		if s.ctxBad {
-			note(c, f, ctxError(f, s.ctxMax)).TextColor(t.err).Role(ui.RoleStatus)
+	if sel == sizeOtherOpt {
+		if s.ctxInput.edit(c, f, "ctx-other", m.CtxOtherLabel(), ctxError(f, s.ctxMax)) {
+			p.contextTyped(model, cur)
+		}
+		if !s.ctxInput.open {
+			s.ctxQuick = false
+		}
+	} else {
+		s.ctxInput, s.ctxQuick = sizeInput{}, false
+		if sel != cur {
+			p.setContext(model, sel)
+			cur = sel
 		}
 	}
 
 	switch {
+	case cur == ctxMaximumOpt:
+		note(c, f, m.CtxMaximumTip())
 	case most > 0 && cur > most:
 		warnBox(c, f, m.CtxTooBig(ctxName(f.loc, most)))
 	case native > 0 && cur > native:
@@ -292,7 +265,15 @@ func (p *Panel) contextRow(c *ui.Context, f *frame) {
 	}
 }
 
-func contextChoices(native, most, cur int) []int {
+func (p *Panel) contextChoice() int {
+	id := p.view.Model.ID
+	if p.view.Caps.MemoryLimit && p.pref.Options[id].MaximizeContext {
+		return ctxMaximumOpt
+	}
+	return p.pref.Contexts[id]
+}
+
+func contextChoices(native, most, cur int, maximum bool) []int {
 	if most > 0 && native > most {
 		native = most
 	}
@@ -309,14 +290,19 @@ func contextChoices(native, most, cur int) []int {
 		opts = append(opts, cur)
 		slices.Sort(opts)
 	}
-	return append(opts, ctxOtherOpt)
+	if maximum {
+		opts = slices.Insert(opts, 1, ctxMaximumOpt)
+	}
+	return append(opts, sizeOtherOpt)
 }
 
 func (f *frame) contextName(n int) string {
 	switch n {
 	case 0:
 		return f.m.CtxAuto()
-	case ctxOtherOpt:
+	case ctxMaximumOpt:
+		return f.m.CtxMaximum()
+	case sizeOtherOpt:
 		return f.m.CtxOther()
 	}
 	return ctxName(f.loc, n)
@@ -335,7 +321,7 @@ func ctxError(f *frame, max int) string {
 // for the model: up to its MaxContext, else the engine's.
 func (p *Panel) contextTyped(model string, cur int) {
 	s := &p.set
-	k, err := strconv.Atoi(strings.TrimSpace(strings.TrimSuffix(strings.ToUpper(strings.TrimSpace(s.ctxText)), "K")))
+	k, err := strconv.Atoi(strings.TrimSpace(strings.TrimSuffix(strings.ToUpper(strings.TrimSpace(s.ctxInput.text)), "K")))
 	limit := p.view.Caps.MaxContext
 	if most := p.view.Model.MaxContext; most > 0 && (limit <= 0 || most < limit) {
 		limit = most
@@ -345,29 +331,30 @@ func (p *Panel) contextTyped(model string, cur int) {
 	}
 	s.ctxMax = 0
 	if err != nil || k < 1 {
-		s.ctxBad = true
+		s.ctxInput.bad = true
 		return
 	}
 	if k > limit/1024 {
-		s.ctxBad, s.ctxMax = true, limit
+		s.ctxInput.bad, s.ctxMax = true, limit
 		return
 	}
-	s.ctx, s.ctxOther, s.ctxText, s.ctxBad = k*1024, false, "", false
+	s.ctxInput = sizeInput{}
 	if s.ctxQuick {
-		s.ctxQuick, s.ctx, p.screen = false, cur, screenMain
+		s.ctxQuick, p.screen = false, screenMain
 		if k*1024 != cur && p.canChooseModelSettings() {
 			p.changeModelSetting(func() { p.setContext(model, k*1024) })
 		}
 		return
 	}
-	if s.ctx != cur {
-		p.setContext(model, s.ctx)
+	if k*1024 != cur {
+		p.setContext(model, k*1024)
 	}
 }
 
-// setContext stores the context size of model; 0 is the engine's choice.
+// Store the mode and token count in one change, including on a quick restart.
 func (p *Panel) setContext(model string, tokens int) {
 	p.commit(func(pr *Prefs) {
+		pr.setOptions(model, func(o *engine.ModelOptions) { o.MaximizeContext = tokens == ctxMaximumOpt })
 		if tokens <= 0 {
 			delete(pr.Contexts, model)
 			return

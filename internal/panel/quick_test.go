@@ -95,7 +95,7 @@ func TestQuickSettings(t *testing.T) {
 
 func TestQuickRestart(t *testing.T) {
 	for _, phase := range []core.Phase{core.PhaseLoading, core.PhaseReady, core.PhaseGenerating} {
-		for _, item := range []string{"context", "custom", "draft", "adapter"} {
+		for _, item := range []string{"context", "maximum", "custom", "draft", "adapter"} {
 			b := newBench(t, "en")
 			v := quickView(phase)
 			b.show(v, 0)
@@ -104,6 +104,9 @@ func TestQuickRestart(t *testing.T) {
 				case "context":
 					b.click("Context Auto")
 					b.click("64K")
+				case "maximum":
+					b.click("Context Auto")
+					b.click("Maximum")
 				case "custom":
 					b.click("Context Auto")
 					b.click("Other…")
@@ -137,6 +140,7 @@ func TestQuickRestart(t *testing.T) {
 			p := b.lastPrefs()
 			id := v.Model.ID
 			if item == "context" && p.Contexts[id] != 64<<10 || item == "custom" && p.Contexts[id] != 72<<10 ||
+				item == "maximum" && !p.Options[id].MaximizeContext ||
 				item == "draft" && p.Options[id].DraftModel != quickSource || item == "adapter" && p.Options[id].LoRA != "/cache/snapshots/pi" {
 				t.Fatalf("phase %v %s: context %d, options %+v", phase, item, p.Contexts[id], p.Options[id])
 			}

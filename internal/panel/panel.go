@@ -40,9 +40,9 @@ type Prefs struct {
 	// for a restart.
 	AppUpdates bool
 	// Contexts is the context window chosen for each model, in tokens, by
-	// Model.ID; a missing one is the engine's choice.
+	// Model.ID; omitted for Auto and Maximum.
 	Contexts map[string]int
-	// Options are the vision and draft choices of each model, by Model.ID;
+	// Options are the other choices of each model, by Model.ID;
 	// a missing one is the engine's defaults.
 	Options map[string]engine.ModelOptions
 }
@@ -359,7 +359,11 @@ func (p *Panel) SetView(v core.View) {
 	p.viewAt = now
 	p.view = v
 	p.gen++
-	if v.EngineID != old.EngineID || v.Model.ID != old.Model.ID || !p.canChooseModelSettings() {
+	modelChanged := v.EngineID != old.EngineID || v.Model.ID != old.Model.ID
+	if modelChanged {
+		p.set.ctxInput, p.set.limitInput, p.set.ctxQuick = sizeInput{}, sizeInput{}, false
+	}
+	if modelChanged || !p.canChooseModelSettings() {
 		p.quickOpen = false
 		p.modelChange = nil
 		if p.dlg == dlgModelChange {
@@ -722,6 +726,7 @@ type shapeKey struct {
 	addSum, addHint     bool
 	switchTo            string
 	ctxOther, ctxBad    bool
+	memOther, memBad    bool
 	busy                int
 	notice              bool
 	loc                 string
@@ -732,7 +737,8 @@ func (p *Panel) shapeOf(c *ui.Context, f *frame, sliding bool) shapeKey {
 	return shapeKey{gen: p.gen, screen: p.screen, sliding: sliding, models: p.modelsOpen, engines: p.enginesOpen, dlg: p.dlg,
 		overlay: p.popup.Bounds(c).H + p.dialog.Bounds(c).H,
 		adding:  p.set.adding, bad: p.set.portBad || p.set.hostBad, busy: p.set.busy, notice: p.noticeUntil.After(f.now),
-		addModel: p.addingModel, addBad: p.addBad, addRows: p.add.rows, addLoad: p.add.loading, addSum: p.add.summary, addHint: p.add.hint, switchTo: p.switchTo, ctxOther: p.set.ctxOther, ctxBad: p.set.ctxBad,
+		addModel: p.addingModel, addBad: p.addBad, addRows: p.add.rows, addLoad: p.add.loading, addSum: p.add.summary, addHint: p.add.hint, switchTo: p.switchTo,
+		ctxOther: p.set.ctxInput.open, ctxBad: p.set.ctxInput.bad, memOther: p.set.limitInput.open, memBad: p.set.limitInput.bad,
 		loc: f.loc, rtl: f.rtl, dark: c.Theme().Dark, measured: p.measured}
 }
 

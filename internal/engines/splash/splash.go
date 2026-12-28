@@ -117,7 +117,7 @@ func caps() engine.Caps {
 	// BF16, F32 or F16 mmproj is refused unless --language-only
 	// (install/upstream.py select_vision; testdata/failures/no_vision.*).
 	return engine.Caps{Chat: true, ModelUpdates: true, Release: true, AllowedHosts: true, LiveSpeed: true, DiskCache: true, MaxContext: maxContext,
-		VisionNeedsProjector: true,
+		VisionNeedsProjector: true, MemoryLimit: true,
 		Memory: engine.MemoryCaps{KVBytesPerElement: 1 + 4.0/256, Reserve: 2_200_000_000, ShrinksContext: true,
 			// The DFlash2 draft of a model to download, before its family
 			// is known: Qwen3.8-27B's takes 1.27 GB (draft_weights_bytes).

@@ -246,3 +246,43 @@ func TestServeLoRA(t *testing.T) {
 		t.Fatal(argv)
 	}
 }
+
+func TestMemoryLimitAndContext(t *testing.T) {
+	e := New()
+	if !e.Info().Caps.MemoryLimit {
+		t.Fatal("missing memory control")
+	}
+	for _, tc := range []struct {
+		gib, tokens    int
+		memory, window string
+	}{
+		{0, 0, "", ""}, {0, 131072, "", "128K"}, {20, 0, "20G", ""}, {24, 1048576, "24G", "1024K"}, {28, 81905, "28G", "81905"},
+	} {
+		args, _ := e.ServeCommand(engine.Config{Model: "o/m:IQ3", Port: 1234, MemoryLimitGiB: tc.gib, ContextTokens: tc.tokens})
+		for flag, want := range map[string]string{"--max-memory": tc.memory, "--max-context": tc.window, "--expert-memory": ""} {
+			i := slices.Index(args, flag)
+			if (want == "") != (i < 0) || i >= 0 && (i+1 >= len(args) || args[i+1] != want) {
+				t.Errorf("%s: want %q in %q", flag, want, args)
+			}
+		}
+	}
+}
+
+func TestMemoryPlanRefusal(t *testing.T) {
+	e := New()
+	for _, tc := range []struct {
+		line  string
+		limit int
+	}{
+		{"error: runtime bootstrap failed [resource_assembly/memory_planning]: --max-context 1048576 exceeds the 81905 tokens the model and --max-memory allow; omit it or pass at most 81905", 81905},
+		{"2026-12-28 18:14:00 Error · --max-context 262144 exceeds the 65536 tokens the model and this Mac's memory allow; omit it or pass at most 65536", 65536},
+		{"error: runtime bootstrap failed [resource_assembly/memory_planning]: model weights and their arenas require 15151468560 bytes but the Metal memory budget is 10737418240 bytes", 0},
+	} {
+		if f := e.ClassifyFailure(1, []string{tc.line}); f.Kind != engine.FailMemory || f.ContextLimit != tc.limit {
+			t.Errorf("%+v", f)
+		}
+	}
+	if ev, ok := e.ParseLine("2026-12-28 18:13:18 Ready · o/m · context 1024K · text only · http://127.0.0.1:55811", false); !ok || ev.Kind != engine.EventReady {
+		t.Errorf("ready: %+v", ev)
+	}
+}

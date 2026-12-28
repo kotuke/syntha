@@ -352,7 +352,7 @@ func TestContextChip(t *testing.T) {
 	b.click("Context 64K")
 	b.want("Auto", "32K", "128K", "Other…")
 	b.click("Other…")
-	if !b.p.set.ctxOther {
+	if !b.p.set.ctxInput.open {
 		t.Fatal("custom context input did not open")
 	}
 	if b.p.screen != screenSettings {
