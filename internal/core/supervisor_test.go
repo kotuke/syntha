@@ -1307,17 +1307,15 @@ func TestUpdateSuccess(t *testing.T) {
 	}
 	old := h.startReady()
 	h.s.Update()
-	v := h.wait("restarted after update", func(v View) bool {
-		return v.Update == UpdateNone && v.Version == "1.5.0" && v.Phase == PhaseLoading
-	})
+	v := h.waitPhase(PhaseLoading)
+	if v.Update != UpdateNone || v.Version != "1.5.0" {
+		t.Errorf("update %d version %q", v.Update, v.Version)
+	}
 	if !slices.Equal(args, []string{"upgrade", "tap/fake"}) {
 		t.Errorf("brew args %v", args)
 	}
 	if h.st.count() != 2 || !slices.Equal(old.sent(), []syscall.Signal{syscall.SIGINT}) {
 		t.Errorf("starts %d, old signals %v", h.st.count(), old.sent())
-	}
-	if v.Latest != "" && v.Update != UpdateNone {
-		t.Errorf("update %d", v.Update)
 	}
 }
 
@@ -1327,9 +1325,9 @@ func TestUpdateUnchangedFails(t *testing.T) {
 	h.brew = func([]string) (string, error) { return "Warning: fake 1.4.0 already installed", nil }
 	h.startReady()
 	h.s.Update()
-	v := h.wait("update failed", func(v View) bool { return v.Update == UpdateFailed && v.Phase == PhaseLoading })
-	if v.UpdateError != "Warning: fake 1.4.0 already installed" || v.Version != "1.4.0" {
-		t.Errorf("error %q version %q", v.UpdateError, v.Version)
+	v := h.waitPhase(PhaseLoading)
+	if v.Update != UpdateFailed || v.UpdateError != "Warning: fake 1.4.0 already installed" || v.Version != "1.4.0" {
+		t.Errorf("update %d error %q version %q", v.Update, v.UpdateError, v.Version)
 	}
 	if v.UpdateReason != UpdateReasonNoNewer {
 		t.Errorf("reason %d, want UpdateReasonNoNewer", v.UpdateReason)
