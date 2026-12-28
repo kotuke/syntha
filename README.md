@@ -87,8 +87,19 @@ setting also keeps it still.
 ## OpenCode Desktop
 
 The standalone **Splash** plugin runs local Splash models on macOS.
-It works without Syntha.app and uses its own defaults. It doesn't read
-Syntha preferences or Keychain entries, or manage llama.cpp.
+It works without installing or opening Syntha.app. If you use Syntha,
+`splash-control` reads the selected Splash model’s settings at each start:
+GPU memory limit, context (including Maximum), image input, draft source
+and LoRA adapter. For example, set **24 GiB** and **Maximum** in Syntha,
+then start that same quantization from the sidebar. Stop and start the
+model to pick up changes. Other clients of the same helper, including
+Pi Roam, use the same settings.
+
+No saved choices means Splash defaults. If the settings file cannot be
+read or decoded, the helper refuses to start rather than silently drop a
+memory limit. It never writes the profile, changes Syntha’s selection,
+reads the Keychain or manages llama.cpp. It still runs offline on
+`127.0.0.1:8000` regardless of Syntha’s server settings.
 
 Install Splash and download a model first. From the repository root,
 with Go installed, run:
@@ -101,7 +112,9 @@ Approve the plugin's `process` permission in OpenCode Desktop. Choose an
 installed variant in the sidebar and press **Play**. The sidebar uses local
 LobeHub SVGs in brand colors on light backgrounds and white on dark ones.
 Muse Glimmer and Llama show Meta; Qwen, Gemma, DeepSeek, Mistral and Phi
-show their respective model or maker logos. Other models keep the Splash icon.
+show their respective model or maker logos. The NemoChonk Nano 95B-A7B
+release appears as **Mistral 5 Nano** with the original quantization tag;
+the model ID used by Splash stays the same. Other models keep the Splash icon.
 The menu shows trailing MLX bit widths such as `4bit` in the quantization
 column alongside GGUF tags. The row shows measured warm-up progress when
 available. Once ready, choose the model under **Splash**

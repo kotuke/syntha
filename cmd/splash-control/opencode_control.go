@@ -5,15 +5,18 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/kotuke/syntha/internal/appdata"
 	"github.com/kotuke/syntha/internal/core"
 	"github.com/kotuke/syntha/internal/engine"
 	"github.com/kotuke/syntha/internal/opencode"
+	"github.com/kotuke/syntha/internal/settings"
 )
 
 type openCodeStatus struct {
@@ -138,6 +141,28 @@ func openCodeModels(e engine.Engine) ([]openCodeModel, map[string]core.ModelKey)
 	return rows, keys
 }
 
+// Read on each start, not when a client attaches: the shared helper may
+// outlive many changes in Syntha. A missing profile means engine defaults.
+// Never migrate it or inherit the panel's network or update settings.
+func applyModelPreferences(sup *core.Supervisor, id core.ModelKey) error {
+	root, err := os.UserConfigDir()
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(appdata.Dir(root, "Syntha"), "settings.json")
+	prefs, err := settings.Load(path, settings.Defaults(""))
+	if err != nil {
+		return err
+	}
+	st := sup.Settings()
+	st.Contexts = map[core.ModelKey]int{id: prefs.Context(id.Engine, id.Model)}
+	st.Options = map[core.ModelKey]engine.ModelOptions{id: prefs.ModelOptions(id.Engine, id.Model)}
+	// Apply and StartLocal use the same FIFO worker. Replacing both maps
+	// also clears a limit or fixed context reset to Auto since last time.
+	sup.Apply(st)
+	return nil
+}
+
 func openCodeControl(sup *core.Supervisor, e engine.Engine) opencode.Control {
 	var mu sync.Mutex
 	var keys map[string]core.ModelKey
@@ -170,6 +195,10 @@ func openCodeControl(sup *core.Supervisor, e engine.Engine) opencode.Control {
 			state := sup.ServerState()
 			if state.Busy || state.Active.Model != "" || state.Phase == core.PhaseExternal {
 				return nil, errors.New("Splash is busy or another server is running")
+			}
+			if err := applyModelPreferences(sup, id); err != nil {
+				// Don't silently launch without a budget or send file details to a client.
+				return nil, errors.New("Could not read Syntha model settings")
 			}
 			if err := sup.StartLocal(id, nil); err != nil {
 				if state := openCodeState(sup.ServerState()); state.Error != "" {

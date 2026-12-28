@@ -98,7 +98,7 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
   assert.equal(catalog()[0].model.id, first.model.id)
   for (const [name, family] of [
     ["Meta-Llama-3.1", "llama"], ["DeepSeek-R1-Distill-Llama", "deepseek"],
-    ["Muse Glimmer 1.5 30B", "llama-muse-glimmer"],
+    ["Muse Glimmer 1.5 30B", "llama-muse-glimmer"], ["Mistral 5 Nano", "mistral"],
   ]) {
     state.endpoint.name = name
     await changed(reloads + 1)
@@ -107,7 +107,7 @@ test("publish the serving model, replace it on switch and withdraw on stop or di
     assert.equal(catalog()[0].model.modelID, first.model.modelID)
   }
   control.close()
-  await changed(8)
+  await changed(9)
   assert.deepEqual(catalog(), [])
-  assert.deepEqual(requests, Array(6).fill("/v1/models"))
+  assert.deepEqual(requests, Array(7).fill("/v1/models"))
 })

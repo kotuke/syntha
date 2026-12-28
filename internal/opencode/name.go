@@ -11,10 +11,13 @@ import (
 )
 
 var (
-	family    = regexp.MustCompile(`(?i)\b(qwen|llama|gemma|mistral|phi|deepseek)(\d)`)
-	size      = regexp.MustCompile(`(?i)^\d+(\.\d+)?[bm]$`)
-	active    = regexp.MustCompile(`(?i)^a\d+(\.\d+)?[bm]$`)
-	bitSuffix = regexp.MustCompile(`(?i)[-_ ]((?:AD[-_ ])?\d+(?:\.\d+)?[-_ ]?bits?)$`)
+	// Splash calls this Mistral 5 Nano family NemoChonk in install/families.py.
+	// Only trim known release suffixes, not names of unrelated fine-tunes.
+	mistralNano = regexp.MustCompile(`(?i)^NemoChonk Nano 95B-A7B(?: Preview)?(?: GSQ RCO)?$`)
+	family      = regexp.MustCompile(`(?i)\b(qwen|llama|gemma|mistral|phi|deepseek)(\d)`)
+	size        = regexp.MustCompile(`(?i)^\d+(\.\d+)?[bm]$`)
+	active      = regexp.MustCompile(`(?i)^a\d+(\.\d+)?[bm]$`)
+	bitSuffix   = regexp.MustCompile(`(?i)[-_ ]((?:AD[-_ ])?\d+(?:\.\d+)?[-_ ]?bits?)$`)
 )
 
 // ModelLabel returns the display name and the right-hand quantization tag.
@@ -49,5 +52,9 @@ func ModelLabel(m engine.Model) (string, string) {
 	if len(words) == 0 {
 		return "Local model", variant
 	}
-	return strings.Join(words, " "), variant
+	label := strings.Join(words, " ")
+	if mistralNano.MatchString(label) {
+		label = "Mistral 5 Nano"
+	}
+	return label, variant
 }
