@@ -330,7 +330,7 @@ func choiceBoards() []board {
 			b.click(b.m.Settings())
 			b.clickEnd(b.m.Context())
 			b.tt.Frame()
-		}, check: func(b *bench) { b.selectLeads(ctxName("en", 32<<10), 1, 0) }},
+		}, check: func(b *bench) { b.selectLeads(b.m.CtxMaximum(), 1, 0) }},
 		board{name: "select-terminal-checked", build: func(b *bench) {
 			b.p.SetTerminals([]TerminalChoice{
 				{"com.apple.Terminal", "Terminal"}, {"com.mitchellh.ghostty", "Ghostty"}, {"com.superlogical.rex", "Rex"}})

@@ -20,6 +20,8 @@ import (
 // Qwen4-35B-A3B family (install/families.py QWEN4_TOKENIZER). Muse Glimmer
 // 1.5 is install/gguf.py's "muse-glimmer" (muse_glimmer_text) and an MLX
 // checkpoint's top-level model_type "muse_glimmer" (or "muse_glimmer_text").
+// Mistral 5 Nano is nemochonk in GGUF (Splash 1.9.3). The MLX loader
+// rejects that same model_type, so it belongs only in the GGUF list.
 //
 // Variants: Splash loads quantized GGUFs of the types in install/gguf.py
 // QUANTIZED_TYPES (lines 545-569: Q2_K…Q6_K, Q8_0, Q4_0/1, Q5_0/1, IQ1_S…
@@ -32,7 +34,7 @@ import (
 func modelSearch() engine.SearchSpec {
 	return engine.SearchSpec{
 		Sources: []engine.SearchSource{
-			{Filter: "gguf", Architectures: []string{"qwen35", "qwen35moe", "qwen4exp", "flint", "inkling2", "inkling2_loop", "muse-glimmer"}},
+			{Filter: "gguf", Architectures: []string{"qwen35", "qwen35moe", "qwen4exp", "flint", "inkling2", "inkling2_loop", "muse-glimmer", "nemochonk"}},
 			{Filter: "mlx", Architectures: []string{"qwen3_5", "qwen3_5_text", "qwen3_5_moe", "qwen3_5_moe_text", "qwen4_exp", "qwen4_exp_text", "qwen4_moe", "qwen4_moe_text", "flint", "muse_glimmer", "muse_glimmer_text"}},
 		},
 		RefuseGGUF: []string{"BF16", "F16", "F32", "TQ1_0", "TQ2_0", "Q1_0"},

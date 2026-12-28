@@ -49,6 +49,9 @@ func (s *Splash) ServeCommand(cfg engine.Config) (argv []string, env []string) {
 		}
 	}
 	argv = append(argv, "--idle-release", idleReleaseArg(cfg.IdleRelease))
+	if n := cfg.MemoryLimitGiB; n > 0 {
+		argv = append(argv, "--max-memory", strconv.Itoa(n)+"G")
+	}
 	if n := cfg.ContextTokens; n > 0 {
 		argv = append(argv, "--max-context", contextArg(n))
 	}
@@ -119,11 +122,13 @@ func (s *Splash) StopPolicy() engine.StopPolicy {
 }
 
 var (
-	weightsRe = regexp.MustCompile(`^Weights loaded in (\d{1,7}(?:\.\d{1,9})?) s\.$`)
-	expertsRe = regexp.MustCompile(`^Routed experts load with their layers: memory holds their ([1-9]\d{0,8}) MiB(?: |\.|$)`)
-	warmupRe  = regexp.MustCompile(`^Warming up · (\d{1,7}) of ([1-9]\d{0,6}) steps?$`)
-	// Server lines are "HH:MM:SS message" (server/diagnostics.py).
-	stampRe = regexp.MustCompile(`^\d{2}:\d{2}:\d{2} `)
+	// A rejected window reports an exact token count, not a multiple of K.
+	contextLimitRe = regexp.MustCompile(`--max-context [0-9]+ exceeds the ([1-9][0-9]{0,6}) tokens the model and `)
+	weightsRe      = regexp.MustCompile(`^Weights loaded in (\d{1,7}(?:\.\d{1,9})?) s\.$`)
+	expertsRe      = regexp.MustCompile(`^Routed experts load with their layers: memory holds their ([1-9]\d{0,8}) MiB(?: |\.|$)`)
+	warmupRe       = regexp.MustCompile(`^Warming up · (\d{1,7}) of ([1-9]\d{0,6}) steps?$`)
+	// Splash 1.9.3 also prefixes server times with a date.
+	stampRe = regexp.MustCompile(`^(?:\d{4}-\d{2}-\d{2} )?\d{2}:\d{2}:\d{2} `)
 	// Launcher and argparse errors have no timestamp.
 	errorLineRe = regexp.MustCompile(`^(?:splash(?: serve)?: )?error: .`)
 	// The server prints its own fatal and engine failures like this.
@@ -213,6 +218,8 @@ var (
 	// Memory: strings of the closed native engine (found with `strings
 	// engine/splash`, ref §4 row "Insufficient memory at start").
 	memoryPatterns = []string{
+		"[resource_assembly/memory_planning]",
+		"but the metal memory budget is",
 		"not enough free memory to start",
 		"memory did not become available within the resource wait limit",
 		"macos is short of memory",
@@ -268,6 +275,12 @@ func (s *Splash) ClassifyFailure(code int, tail []string) engine.Failure {
 			f.Repo = m[1]
 		}
 		return f
+	}
+	for _, l := range lines {
+		if m := contextLimitRe.FindStringSubmatch(l); m != nil && isErrorLine(l) {
+			n, _ := strconv.Atoi(m[1])
+			return engine.Failure{Kind: engine.FailMemory, Code: code, Line: l, ContextLimit: n}
+		}
 	}
 	if l := findLine(lines, memoryPatterns...); l != "" {
 		return engine.Failure{Kind: engine.FailMemory, Code: code, Line: l}

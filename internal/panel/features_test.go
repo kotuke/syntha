@@ -80,6 +80,22 @@ func featureBoards() []board {
 				b.t.Errorf("draft changed: %+v", o)
 			}
 		}},
+		{name: "settings-memory-limit", build: func(b *bench) {
+			b.show(orcaFeatures(withPhase(core.PhaseReady)), 0)
+			b.click(b.m.Settings())
+			b.clickEnd(b.m.MemoryLimit())
+			b.click("20 GiB")
+			b.clickEnd(b.m.Context())
+			b.click("Maximum")
+			b.tt.Frame()
+		}, check: func(b *bench) {
+			b.want("Maximum", "20 GiB", b.m.CtxMaximumTip(), b.m.MemoryLimitNote(), b.m.RestartNote())
+			b.none("Needs about 28.8 GB of memory")
+			b.notCalled("Restart")
+			b.click(b.m.Restart())
+			b.called("Restart")
+			b.none(b.m.RestartNote())
+		}},
 		// llama.cpp: MTP or the DFlash draft, chosen in a select.
 		{name: "settings-features-llamacpp", build: func(b *bench) {
 			b.rec.eng = llamacpp.New()

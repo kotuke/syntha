@@ -676,23 +676,21 @@ const (
 
 // contextChip is the context of the model beside the address: "↔ 64K".
 // While the server runs it is the window the server reports
-// (Snapshot.ContextTokens); else the one Settings chose for the model, or
-// "Auto". The menu checks the saved choice, even when Auto resolved to a
-// specific window. Other… opens the custom size field in Settings.
+// (Snapshot.ContextTokens); the menu always checks the saved mode.
 func (p *Panel) contextChip(c *ui.Context, f *frame, s *mainState) {
 	t, m, v := f.pal, f.m, p.view
-	tokens := 0
-	if s.served {
-		tokens = v.Snapshot.ContextTokens
-	}
-	if tokens <= 0 {
-		tokens = p.pref.Contexts[v.Model.ID]
-	}
-	label, tip := m.CtxAuto(), m.CtxChipAutoTip()
-	if tokens > 0 {
-		label, tip = ctxName(f.loc, tokens), m.CtxChipTip(format.Number(f.loc, float64(tokens), 0))
-	}
 	model := v.Model.ID
+	cur := p.contextChoice()
+	shown := cur
+	if s.served && v.Snapshot.ContextTokens > 0 {
+		shown = v.Snapshot.ContextTokens
+	}
+	label, tip := f.contextName(shown), m.CtxChipAutoTip()
+	if shown == ctxMaximumOpt {
+		tip = m.CtxMaximumTip()
+	} else if shown > 0 {
+		tip = m.CtxChipTip(format.Number(f.loc, float64(shown), 0))
+	}
 	if !p.canChooseModelSettings() {
 		ui.Row(c).Height(22).Radius(11).Background(t.chip).TextColor(t.soft).PaddingX(8).Gap(4).
 			Label(m.Context() + " " + label).Tooltip(tip).Children(func() {
@@ -701,7 +699,6 @@ func (p *Panel) contextChip(c *ui.Context, f *frame, s *mainState) {
 		})
 		return
 	}
-	cur := p.pref.Contexts[model]
 	sel := cur
 	d := ui.SelectBase(c.Key([4]any{"context-chip", p.set.epoch, v.EngineID, model}), &sel)
 	b := d.Trigger.Height(22).Radius(11).Background(t.chip).TextColor(t.soft).PaddingStart(8).PaddingEnd(6).Gap(4).
@@ -714,11 +711,11 @@ func (p *Panel) contextChip(c *ui.Context, f *frame, s *mainState) {
 		txt(c, label, 11.5).NoWrap()
 		ico(c, "chevron-down", 2.4, 12)
 	})
-	opts := contextChoices(v.Model.ContextLength, v.Model.MaxContext, cur)
+	opts := contextChoices(v.Model.ContextLength, v.Model.MaxContext, cur, v.Caps.MemoryLimit)
 	choiceList(c, f, d, cur, opts, f.contextName, 144, true)
-	if sel == ctxOtherOpt {
+	if sel == sizeOtherOpt {
 		p.openSettings(false)
-		p.set.ctxModel, p.set.ctxSeen, p.set.ctx = model, cur, ctxOtherOpt
+		p.set.ctxInput.open = true
 		p.set.revealCtx, p.set.ctxQuick = true, true
 	} else if sel != cur {
 		p.changeModelSetting(func() { p.setContext(model, sel) })

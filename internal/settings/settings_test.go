@@ -298,3 +298,32 @@ func TestIconMovesByDefault(t *testing.T) {
 		t.Error("a fresh install keeps the icon still")
 	}
 }
+
+func TestModelMemoryRoundTrip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	s := Defaults("")
+	first := engine.ModelOptions{MemoryLimitGiB: 24, MaximizeContext: true, NoVision: true, DraftModel: "o/draft", LoRA: "adapter"}
+	s.SetOptions("splash", "o/m:IQ3", first)
+	s.SetOptions("splash", "o/m:Q4", engine.ModelOptions{MemoryLimitGiB: 20})
+	s.SetContext("splash", "o/m:Q4", 131072)
+	s.SetOptions("splash", "o/bad", engine.ModelOptions{MemoryLimitGiB: -1, NoVision: true})
+	if err := Save(path, s); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path, Defaults(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.ModelOptions("splash", "o/m:IQ3") != first ||
+		got.ModelOptions("splash", "o/m:Q4") != (engine.ModelOptions{MemoryLimitGiB: 20}) ||
+		got.Context("splash", "o/m:Q4") != 131072 ||
+		got.ModelOptions("llamacpp", "o/m:IQ3") != (engine.ModelOptions{}) ||
+		got.ModelOptions("splash", "o/bad") != (engine.ModelOptions{NoVision: true}) {
+		t.Fatalf("unexpected model preferences: %+v", got)
+	}
+	got.SetOptions("splash", "o/m:Q4", engine.ModelOptions{})
+	if _, exists := got.Options["splash"]["o/m:Q4"]; exists ||
+		got.ModelOptions("splash", "o/m:IQ3") != first {
+		t.Fatalf("reset: %+v", got.Options)
+	}
+}
