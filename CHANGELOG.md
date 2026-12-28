@@ -11,7 +11,9 @@
   over keeping experts in memory. Auto still lets Splash decide.
 - **Mistral 5 Nano.** Find NemoChonk GGUF models in Splash search.
 - **Standalone OpenCode Desktop plugin.** Start and stop installed Splash
-  models from the sidebar without installing or opening Syntha.
+  models from the sidebar without installing or opening Syntha. The shared
+  controller reads per-model settings from Syntha at each start and shows
+  NemoChonk Nano 95B-A7B as **Mistral 5 Nano** with the Mistral logo.
 - **Automatic model discovery.** Once the server is ready, pick the model
   under **Splash** in OpenCode. Stopping the server removes the entry.
   The plugin never switches your chat’s model automatically.
