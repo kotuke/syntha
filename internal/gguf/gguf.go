@@ -641,6 +641,15 @@ func allDigits(s string) bool {
 	return s != ""
 }
 
+// RepoLabel is for display only. GSQ and RCO describe the quantization,
+// but the full repository name is still needed to identify the variant.
+func RepoLabel(name string) string {
+	if strings.EqualFold(name, "Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF") {
+		return "Muse Glimmer 1.5 30B"
+	}
+	return name
+}
+
 // RepoBase is a repository's name without its owner and a "-GGUF" ending.
 func RepoBase(repo string) string {
 	if i := strings.LastIndexByte(repo, '/'); i >= 0 {

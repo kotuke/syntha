@@ -229,6 +229,24 @@ func llamaTwo(sel int) core.View {
 	return twoModels(v, sel)
 }
 
+func TestMuseGlimmerLabel(t *testing.T) {
+	const repo = "Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF"
+	const label = "Muse Glimmer 1.5 30B"
+	v := splashTwo(1)
+	v.Models[0] = engine.Model{ID: "ISTA-DASLab/" + repo + ":IQ3_XXS", Name: repo, Owner: "ISTA-DASLab", Variant: "IQ3_XXS"}
+	b := newBench(t, "en")
+	b.show(v, 0)
+	b.popModels()
+	b.want(label, "IQ3_XXS")
+	b.none(repo)
+	b.click(label)
+	b.called("SelectModel " + v.Models[0].ID)
+	v.Model = v.Models[0]
+	b.show(v, 0)
+	b.want(label, "ISTA-DASLab · IQ3_XXS")
+	b.none(repo)
+}
+
 // ngramPopup opens the model list of Splash with a second model whose
 // N-gram table, 40.3 of its 56.5 GB, stays on the disk.
 func ngramPopup(b *bench) {

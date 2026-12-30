@@ -26,6 +26,8 @@ func TestModelName(t *testing.T) {
 
 func TestQuantizationColumn(t *testing.T) {
 	for _, tc := range []struct{ repo, variant, label, tag string }{
+		{"Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF", "IQ3_XXS", "Muse Glimmer 1.5 30B", "IQ3_XXS"},
+		{"Muse-Glimmer-1.5-30B-GSQ-RCO-Coder-GGUF", "IQ3_S", "Muse Glimmer 1.5 30B GSQ RCO Coder", "IQ3_S"},
 		{"Muse-Glimmer-1.5-30B-Uncensored-MLX-4bit", "", "Muse Glimmer 1.5 30B", "4bit"},
 		{"Qwen4-35B-A3B-Uncensored-MLX-AD-4bit", "", "Qwen 4 35B-A3B", "AD-4bit"},
 		{"Qwen4-35B-A3B-MLX-8-bit", "", "Qwen 4 35B-A3B", "8-bit"},

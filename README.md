@@ -120,6 +120,10 @@ column alongside GGUF tags. The row shows measured warm-up progress when
 available. Once ready, choose the model under **Splash**
 in the chat's model picker. Press **Stop** before switching models.
 
+Syntha and its OpenCode plugin show `Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF`
+as **Muse Glimmer 1.5 30B**. The quantization tag (for example, `IQ3_XXS`)
+stays visible. Downloads and server requests use the original model ID.
+
 Each window launches a copy of the bundled `splash-control` helper. Windows
 share one local server. Closing the last window stops the plugin's server.
 The plugin leaves externally started servers alone. The OpenCode provider

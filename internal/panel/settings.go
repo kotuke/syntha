@@ -227,7 +227,7 @@ func (p *Panel) settingsBody(c *ui.Context, f *frame) {
 		section(c, f, m.Engine(), func() { p.engineCard(c, f) })
 	}
 	if md := v.Model; md.ID != "" && len(v.Models) > 0 && v.Phase != core.PhaseExternal {
-		section(c, f, m.Model()+" · "+md.Name, func() {
+		section(c, f, m.Model()+" · "+modelName(md), func() {
 			p.contextRow(c, f)
 			if v.Caps.MemoryLimit {
 				p.memoryLimitRow(c, f)

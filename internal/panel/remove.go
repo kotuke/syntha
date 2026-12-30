@@ -9,6 +9,7 @@ import (
 	"github.com/kotuke/syntha/internal/core"
 	"github.com/kotuke/syntha/internal/engine"
 	"github.com/kotuke/syntha/internal/format"
+	"github.com/kotuke/syntha/internal/gguf"
 	"github.com/kotuke/syntha/locales"
 )
 
@@ -117,10 +118,10 @@ func (p *Panel) removeButton(c *ui.Context, f *frame, md engine.Model) {
 	b.TextColor(ink).Children(func() { ico(c, "trash", 2, 13) })
 }
 
-// modelName is the name a model shows with: its repository's, else its ID.
+// modelName is the repository label, falling back to the model ID.
 func modelName(md engine.Model) string {
 	if md.Name != "" {
-		return md.Name
+		return gguf.RepoLabel(md.Name)
 	}
 	return md.ID
 }

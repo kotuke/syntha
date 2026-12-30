@@ -37,6 +37,7 @@ func ModelLabel(m engine.Model) (string, string) {
 		variant = name[loc[2]:loc[3]]
 		name = name[:loc[0]]
 	}
+	name = gguf.RepoLabel(name)
 	var words []string
 	for _, word := range strings.Fields(family.ReplaceAllString(strings.NewReplacer("-", " ", "_", " ").Replace(name), "$1 $2")) {
 		switch strings.ToLower(word) {
