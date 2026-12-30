@@ -506,10 +506,7 @@ func textOnlyRepo(info hf.RepoInfo) bool { return info.GGUF && info.Vision == 0 
 // button that downloads it, as Enter does.
 func (p *Panel) addSummary(c *ui.Context, f *frame, ch addChoice) {
 	t, m := f.pal, f.m
-	name := ch.md.Name
-	if name == "" {
-		name = ch.md.ID
-	}
+	name := modelName(ch.md)
 	var sub []string
 	if ch.md.Owner != "" {
 		sub = append(sub, ch.md.Owner)

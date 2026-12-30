@@ -77,6 +77,21 @@ func install(t *testing.T, models, id, path string) {
 	}
 }
 
+func TestInstalledGGUFVariant(t *testing.T) {
+	const repo = "ISTA-DASLab/Muse-Glimmer-1.5-30B-GSQ-RCO-GGUF"
+	const file = "Muse-Glimmer-1.5-30B-GSQ-RCO-IQ3_XXS.gguf"
+	const id = repo + ":IQ3_XXS"
+	snap := snapshot(t, t.TempDir(), repo, map[string][]byte{
+		file: header("muse-glimmer", "Muse Glimmer 1.5 30B", 3000),
+	})
+	root := t.TempDir()
+	install(t, root, id, filepath.Join(snap, file))
+	models, err := listModels(t.Context(), root, nil)
+	if err != nil || len(models) != 1 || models[0].ID != id || models[0].Variant != "IQ3_XXS" {
+		t.Fatalf("installed models: %+v, %v", models, err)
+	}
+}
+
 // Adoptable offers the GGUFs of the hub cache that Splash serves and has
 // not installed, under the ID Download takes.
 func TestAdoptable(t *testing.T) {

@@ -76,10 +76,7 @@ func (p *Panel) jobName(j core.DownloadJob) string {
 			return sg.Name
 		}
 	}
-	if j.Model.Name != "" {
-		return j.Model.Name
-	}
-	return j.Model.ID
+	return modelName(j.Model)
 }
 
 // jobReason is why a job failed, in the user's words, and whether it is

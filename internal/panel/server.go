@@ -288,10 +288,7 @@ func (p *Panel) downloadBar(c *ui.Context, f *frame, label string, pct float64) 
 // modelButton shows the model and opens the list of models.
 func (p *Panel) modelButton(c *ui.Context, f *frame, s *mainState, crd ui.Element) {
 	t, m, v := f.pal, f.m, p.view
-	name := v.Model.Name
-	if name == "" {
-		name = v.Model.ID
-	}
+	name := modelName(v.Model)
 	if name == "" {
 		name = m.ErrActModel()
 	}
