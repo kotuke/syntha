@@ -109,7 +109,9 @@ go run ./cmd/splash-control install
 ```
 
 Approve the plugin's `process` permission in OpenCode Desktop. Choose an
-installed variant in the sidebar and press **Play**. The sidebar uses local
+installed variant in the sidebar and press **Play**. The footer reserves the
+full height of the Play and Stop buttons, including during warm-up.
+The sidebar uses local
 LobeHub SVGs in brand colors on light backgrounds and white on dark ones.
 Muse Glimmer and Llama show Meta; Qwen, Gemma, DeepSeek, Mistral and Phi
 show their respective model or maker logos. The NemoChonk Nano 95B-A7B

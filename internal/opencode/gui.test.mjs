@@ -48,11 +48,15 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   })
   const reply = (action, data) => output("stdout", JSON.stringify({ action, data }) + "\n")
   const state = (phase, active = "") => ({ phase, active, selected: "a" })
-  function footerGap() {
-    const row = render()
-    return 8 + (row.mb ?? 0) + (row.pb ?? row.py ?? 0)
+  const slotHeight = render().h
+  assert.equal(slotHeight, 34)
+  function checkBounds(row) {
+    assert.equal(row.h, slotHeight)
+    const available = row.h - (row.pt ?? 0) - (row.pb ?? 0) + Math.min(0, row.mb ?? 0)
+    for (const control of row.children) {
+      assert.ok(control.h <= available, `${control.key} clipped by the footer slot`)
+    }
   }
-  assert.equal(footerGap(), 4)
   reply("status", state("stopped"))
   assert.deepEqual(requests.shift(), { action: "list" })
   reply("list", [{ key: "a", name: "Qwen 4 35B-A3B", variant: "AD-Q4_K_M" }, { key: "b", name: "Muse Glimmer 1.5 30B", variant: "4bit" }])
@@ -62,7 +66,9 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   assert.equal(muse[1].text, "Muse Glimmer 1.5 30B")
   assert.equal(muse[2].text, "4bit")
   function button(logo, glyph) {
-    const row = render().children
+    const footer = render()
+    checkBounds(footer)
+    const row = footer.children
     assert.equal(row.length, 2)
     const icon = row[0].children[1].children[0]
     assert.equal(icon.image, logo)
@@ -83,7 +89,6 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
     return action
   }
   const play = button("blue", "player-play-filled")
-  assert.equal(footerGap(), 4)
   assert.equal(render().children[0].h, 32)
   const idle = render().children[0].children[1]
   assert.equal(render().px ?? 0, 0)
