@@ -148,7 +148,7 @@ func readModel(dir, id string, limits map[string]int) (engine.Model, bool) {
 		// not the one typed: "Mix-15.7G" and "AI-Defense-Mix-15.7G"
 		// name the same file.
 		if h, ok := readHeader(a.gguf, a.parts); ok {
-			m.Variant = gguf.Tag(a.gguf, repo, h.meta.DisplayName())
+			m.Variant = gguf.Tag(a.gguf, repo, gguf.RepoBase(repo), h.meta.DisplayName())
 			if kv := h.meta.KVElements(); kv > 0 {
 				m.KVElements = kv
 			}
