@@ -4,10 +4,10 @@
 
 # Syntha
 
-**Run local language models from your Mac’s menu bar.**<br>
-Choose a model that fits in memory, start Splash or llama.cpp,
-and connect your coding agent to the local server.
+**Local language models in your Mac’s menu bar.**<br>
+Runs Splash or llama.cpp, downloads models from Hugging Face, and connects your coding agent to the local server.
 
+[![Latest release](https://img.shields.io/github/v/release/kotuke/syntha?label=release&color=f26b4f)](https://github.com/kotuke/syntha/releases/latest)
 [![CI](https://github.com/kotuke/syntha/actions/workflows/ci.yml/badge.svg)](https://github.com/kotuke/syntha/actions/workflows/ci.yml)
 ![macOS on Apple silicon](https://img.shields.io/badge/macOS-Apple%20silicon-black?logo=apple)
 ![Engines: Splash and llama.cpp](https://img.shields.io/badge/engines-Splash%20%C2%B7%20llama.cpp-f26b4f)
@@ -19,6 +19,8 @@ and connect your coding agent to the local server.
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
   <img src="docs/images/hero-light.png" alt="Syntha panels: llama.cpp serving Qwen3.8-27B while Qwen3.6-35B-A3B downloads, Splash generating with Qwen3.8-27B and its DFlash2 draft, Splash looking up a model's variants on Hugging Face">
 </picture>
+
+[Download for Mac](https://github.com/kotuke/syntha/releases/latest) · [Website](https://kotuke.ru/syntha/en/) · [Questions and bugs](https://github.com/kotuke/syntha/issues)
 
 </div>
 
@@ -38,8 +40,6 @@ and [oMLX](https://github.com/jundot/omlx) is planned.
     <img src="docs/images/demo-light.gif" width="379" alt="Syntha starts Splash with Qwen3.8-27B. The model loads and each request extends the speed line in the panel.">
   </picture>
 </p>
-
-[Download the latest release](https://github.com/kotuke/syntha/releases/latest) · [Website](https://kotuke.ru/syntha/en/)
 
 > **Unofficial.** Syntha is an independent project. It is not affiliated with,
 > endorsed by, or supported by the authors of Splash or any other engine it
