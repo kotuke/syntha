@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/icon.png" alt="Syntha app icon" width="128" height="128">
+<img src="docs/images/icon.png" alt="Syntha app icon" width="160" height="160">
 
 # Syntha
 
