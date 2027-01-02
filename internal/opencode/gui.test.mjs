@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm"
 test("the Splash sidebar runs the helper over stdio and shows model loading progress", async () => {
   const source = await readFile(new URL("./gui/init.js", import.meta.url), "utf8")
   const config = { helper: "/Library/Application Support/Splash/helper", logos: { splash: ["light", "dark"] },
-    brands: { qwen: ["blue", "white"], meta: ["meta-color", "meta-white"] } }
+    brands: { qwen: ["black", "white"], meta: ["meta-black", "meta-white"] } }
   const loaded = [], released = []
   const ui = {
     col: (props, children) => ({ ...props, children }),
@@ -88,7 +88,7 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
     }
     return action
   }
-  const play = button("blue", "player-play-filled")
+  const play = button("black", "player-play-filled")
   assert.equal(render().children[0].h, 32)
   const idle = render().children[0].children[1]
   assert.equal(render().px ?? 0, 0)
@@ -99,10 +99,10 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   assert.deepEqual(requests.shift(), { action: "start", key: "a" })
   const trackColor = render().children[0].fill
   assert.ok(trackColor)
-  assert.equal(button("blue").key, play.key)
+  assert.equal(button("black").key, play.key)
   reply("start", state("loading", "a"))
   assert.equal(render().children[0].fill, trackColor)
-  button("blue", "player-stop-filled")
+  button("black", "player-stop-filled")
   const fill = () => {
     const [track, content] = render().children[0].children
     assert.deepEqual(content.children.slice(0, 2), idle.children.slice(0, 2))
@@ -133,13 +133,13 @@ test("the Splash sidebar runs the helper over stdio and shows model loading prog
   const next = button("meta-white", "player-play-filled")
   assert.equal(next.label, "Start Splash · Muse Glimmer 1.5 30B 4bit")
   dark = false
-  button("meta-color", "player-play-filled")
+  button("meta-black", "player-play-filled")
   next.onPress()
   assert.deepEqual(requests.at(-1), { action: "start", key: "b" })
   reply("start", state("stopped"))
   reply("list", [{ key: "a", name: "Delphi", variant: "" }])
   assert.equal(render().children[0].children[1].children[0].src, "light")
-  assert.deepEqual(loaded, ["blue", "white", "meta-white", "meta-color"])
+  assert.deepEqual(loaded, ["black", "white", "meta-white", "meta-black"])
   dispose()
   assert.deepEqual(released, loaded)
   assert.deepEqual(requests.at(-1), { action: "detach" })

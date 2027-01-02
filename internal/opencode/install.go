@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/kotuke/syntha/internal/engines/splash"
 	"github.com/kotuke/syntha/internal/panel/icons"
@@ -29,17 +30,16 @@ func Bundle(configDir string, binary []byte) (map[string][]byte, error) {
 	logos := map[string][2]string{"splash": {url(logo.Light), url(logo.Dark)}}
 	brands := make(map[string][2]string)
 	for _, brand := range []string{"meta", "qwen", "gemma", "deepseek", "mistral", "microsoft"} {
-		var pair [2]string
-		for i, suffix := range []string{"-color", ""} {
-			svg, err := gui.ReadFile("brands/" + brand + suffix + ".svg")
-			if err != nil {
-				return nil, err
-			}
-			// Standalone SVGs have no CSS font size or inherited text color.
-			svg = bytes.ReplaceAll(svg, []byte(`"1em"`), []byte(`"72"`))
-			pair[i] = string(bytes.ReplaceAll(svg, []byte("currentColor"), []byte("#ffffff")))
+		svg, err := gui.ReadFile("brands/" + brand + ".svg")
+		if err != nil {
+			return nil, err
 		}
-		brands[brand] = pair
+		// Standalone SVGs have no CSS font size or inherited text color.
+		icon := strings.ReplaceAll(string(svg), `"1em"`, `"72"`)
+		brands[brand] = [2]string{
+			strings.ReplaceAll(icon, "currentColor", "#000000"),
+			strings.ReplaceAll(icon, "currentColor", "#ffffff"),
+		}
 	}
 	config, err := json.Marshal(map[string]any{"helper": helper, "logos": logos, "brands": brands})
 	if err != nil {
