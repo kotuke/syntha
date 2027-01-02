@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -36,8 +37,10 @@ func TestStandaloneUpgrade(t *testing.T) {
 		t.Fatal("missing embedded brand icons")
 	}
 	for brand, pair := range configData.Brands {
-		if !bytes.Contains([]byte(pair[0]), []byte("<svg")) || !bytes.Contains([]byte(pair[1]), []byte("#ffffff")) {
-			t.Fatalf("missing color or white icon for %s", brand)
+		light, dark := pair[0], pair[1]
+		if !strings.Contains(light, `fill="#000000"`) || !strings.Contains(dark, `fill="#ffffff"`) ||
+			strings.ReplaceAll(light, "#000000", "#ffffff") != dark {
+			t.Fatalf("expected matching black and white icons for %s", brand)
 		}
 	}
 	if !bytes.Contains(files["init.js"], []byte(helper)) ||
